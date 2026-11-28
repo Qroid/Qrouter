@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react'
-import { Plus, Trash2, Ticket, Search, Download, X, Check, Clock, AlertCircle } from 'lucide-react'
+import { Plus, Trash2, Search, Download, X } from 'lucide-react'
 import { adminAPI } from '../services/api'
 import { formatCurrency, formatDate } from '../utils/formatters'
 import toast from 'react-hot-toast'
@@ -154,54 +154,36 @@ const VouchersManagement: React.FC = () => {
   const statusBadge = (v: Voucher) => {
     const s = voucherStatus(v)
     if (s === 'redeemed') {
-      return (
-        <span className="inline-flex items-center px-2.5 py-1 text-xs font-bold rounded-full bg-emerald-100 text-emerald-800">
-          <Check className="w-3 h-3 mr-1" /> Redeemed
-        </span>
-      )
+      return <span className="text-sm text-emerald-700">Redeemed</span>
     }
     if (s === 'expired') {
-      return (
-        <span className="inline-flex items-center px-2.5 py-1 text-xs font-bold rounded-full bg-red-100 text-red-800">
-          <AlertCircle className="w-3 h-3 mr-1" /> Expired
-        </span>
-      )
+      return <span className="text-sm text-red-700">Expired</span>
     }
-    return (
-      <span className="inline-flex items-center px-2.5 py-1 text-xs font-bold rounded-full bg-blue-100 text-blue-800">
-        <Clock className="w-3 h-3 mr-1" /> Unused
-      </span>
-    )
+    return <span className="text-sm text-gray-600">Unused</span>
   }
 
   const statCards = [
-    { label: 'Total', value: stats?.total ?? 0, gradient: 'from-indigo-500 to-purple-500' },
-    { label: 'Unused', value: stats?.unused ?? 0, gradient: 'from-blue-500 to-cyan-500' },
-    { label: 'Redeemed', value: stats?.redeemed ?? 0, gradient: 'from-emerald-500 to-green-500' },
-    { label: 'Expired', value: stats?.expired ?? 0, gradient: 'from-orange-500 to-red-500' }
+    { label: 'Total', value: stats?.total ?? 0 },
+    { label: 'Unused', value: stats?.unused ?? 0 },
+    { label: 'Redeemed', value: stats?.redeemed ?? 0 },
+    { label: 'Expired', value: stats?.expired ?? 0 }
   ]
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold bg-gradient-to-r from-gray-900 via-indigo-900 to-purple-900 bg-clip-text text-transparent">Vouchers</h1>
-          <p className="text-gray-600 mt-1">Generate and manage prepaid access codes</p>
+          <h1 className="page-title">Vouchers</h1>
+          <p className="page-sub">Generate and manage prepaid access codes</p>
         </div>
         <div className="flex gap-3">
-          <button
-            onClick={handleExportCsv}
-            className="inline-flex items-center px-5 py-3 bg-white border border-gray-200 text-gray-700 text-sm font-semibold rounded-xl hover:bg-gray-50 transition-all shadow-sm"
-          >
-            <Download className="w-4 h-4 mr-2" />
+          <button onClick={handleExportCsv} className="btn-secondary">
+            <Download className="w-4 h-4" />
             Export CSV
           </button>
-          <button
-            onClick={() => setShowModal(true)}
-            className="inline-flex items-center px-6 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-sm font-semibold rounded-xl hover:from-blue-700 hover:to-indigo-700 transition-all duration-200 shadow-lg hover:shadow-xl"
-          >
-            <Plus className="w-4 h-4 mr-2" />
+          <button onClick={() => setShowModal(true)} className="btn-primary">
+            <Plus className="w-4 h-4" />
             Generate Vouchers
           </button>
         </div>
@@ -210,25 +192,22 @@ const VouchersManagement: React.FC = () => {
       {/* Stats */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {statCards.map(card => (
-          <div key={card.label} className="bg-white/70 backdrop-blur-sm rounded-2xl border border-white/50 shadow-xl p-5">
-            <div className={`w-10 h-10 bg-gradient-to-br ${card.gradient} rounded-xl flex items-center justify-center mb-3 shadow-lg`}>
-              <Ticket className="w-5 h-5 text-white" />
-            </div>
-            <div className="text-2xl font-bold text-gray-900">{card.value}</div>
-            <div className="text-sm text-gray-500 font-medium">{card.label}</div>
+          <div key={card.label} className="card p-5">
+            <p className="stat-label mb-1">{card.label}</p>
+            <p className="stat-value">{card.value}</p>
           </div>
         ))}
       </div>
 
       {/* Filters */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 flex flex-col sm:flex-row gap-4">
-        <div className="flex rounded-xl border border-gray-200 overflow-hidden">
+      <div className="card p-4 flex flex-col sm:flex-row gap-4">
+        <div className="flex rounded-md border border-gray-200 overflow-hidden self-start">
           {STATUS_TABS.map(tab => (
             <button
               key={tab.key}
               onClick={() => { setStatus(tab.key); setPage(1) }}
               className={`px-4 py-2 text-sm font-medium transition-colors ${
-                status === tab.key ? 'bg-indigo-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-50'
+                status === tab.key ? 'bg-brand-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-50'
               }`}
             >
               {tab.label}
@@ -239,7 +218,7 @@ const VouchersManagement: React.FC = () => {
         <select
           value={planFilter}
           onChange={(e) => { setPlanFilter(e.target.value); setPage(1) }}
-          className="px-4 py-2 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+          className="select w-auto"
         >
           <option value="">All plans</option>
           {plans.map(plan => (
@@ -254,31 +233,31 @@ const VouchersManagement: React.FC = () => {
             value={search}
             onChange={(e) => { setSearch(e.target.value); setPage(1) }}
             placeholder="Search by code…"
-            className="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+            className="input pl-10"
           />
         </div>
       </div>
 
       {/* Voucher table */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+      <div className="card overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-gray-100">
-            <thead className="bg-gray-50">
+          <table className="tbl">
+            <thead>
               <tr>
-                <th className="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Code</th>
-                <th className="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Plan</th>
-                <th className="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Amount</th>
-                <th className="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Status</th>
-                <th className="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Created</th>
-                <th className="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Expires</th>
-                <th className="px-6 py-3 text-right text-xs font-bold text-gray-500 uppercase tracking-wider">Actions</th>
+                <th>Code</th>
+                <th>Plan</th>
+                <th>Amount</th>
+                <th>Status</th>
+                <th>Created</th>
+                <th>Expires</th>
+                <th className="text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-50">
+            <tbody>
               {loading ? (
                 [...Array(5)].map((_, i) => (
                   <tr key={i} className="animate-pulse">
-                    <td colSpan={7} className="px-6 py-4">
+                    <td colSpan={7}>
                       <div className="h-4 bg-gray-100 rounded"></div>
                     </td>
                   </tr>
@@ -286,28 +265,25 @@ const VouchersManagement: React.FC = () => {
               ) : vouchers.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="px-6 py-12 text-center text-gray-500">
-                    <Ticket className="w-10 h-10 mx-auto mb-3 text-gray-300" />
                     No vouchers found. Generate your first batch to get started.
                   </td>
                 </tr>
               ) : (
                 vouchers.map(voucher => (
-                  <tr key={voucher.id} className="hover:bg-gray-50/60 transition-colors">
-                    <td className="px-6 py-4">
-                      <span className="font-mono text-sm font-bold text-gray-900 tracking-wide">{voucher.code}</span>
+                  <tr key={voucher.id}>
+                    <td>
+                      <span className="font-mono text-sm font-medium text-gray-900">{voucher.code}</span>
                     </td>
-                    <td className="px-6 py-4 text-sm text-gray-600">{voucher.plan?.name ?? '—'}</td>
-                    <td className="px-6 py-4 text-sm text-gray-600">
-                      {voucher.amount != null ? formatCurrency(voucher.amount) : '—'}
-                    </td>
-                    <td className="px-6 py-4">{statusBadge(voucher)}</td>
-                    <td className="px-6 py-4 text-sm text-gray-500">{formatDate(voucher.createdAt)}</td>
-                    <td className="px-6 py-4 text-sm text-gray-500">{formatDate(voucher.expiresAt)}</td>
-                    <td className="px-6 py-4 text-right">
+                    <td>{voucher.plan?.name ?? '—'}</td>
+                    <td>{voucher.amount != null ? formatCurrency(voucher.amount) : '—'}</td>
+                    <td>{statusBadge(voucher)}</td>
+                    <td className="text-gray-500">{formatDate(voucher.createdAt)}</td>
+                    <td className="text-gray-500">{formatDate(voucher.expiresAt)}</td>
+                    <td className="text-right">
                       {!voucher.isRedeemed && (
                         <button
                           onClick={() => handleDelete(voucher)}
-                          className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                          className="btn-icon hover:text-red-600 hover:bg-red-50"
                           title="Delete voucher"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -323,13 +299,13 @@ const VouchersManagement: React.FC = () => {
 
         {/* Pagination */}
         {pages > 1 && (
-          <div className="px-6 py-4 border-t border-gray-100 flex items-center justify-between">
+          <div className="px-5 py-3 border-t border-gray-100 flex items-center justify-between">
             <span className="text-sm text-gray-500">{total} vouchers</span>
             <div className="flex gap-2">
               <button
                 onClick={() => setPage(p => Math.max(1, p - 1))}
                 disabled={page <= 1}
-                className="px-3 py-1.5 text-sm border border-gray-200 rounded-lg disabled:opacity-40 hover:bg-gray-50"
+                className="btn-secondary btn-sm disabled:opacity-40"
               >
                 Previous
               </button>
@@ -337,7 +313,7 @@ const VouchersManagement: React.FC = () => {
               <button
                 onClick={() => setPage(p => Math.min(pages, p + 1))}
                 disabled={page >= pages}
-                className="px-3 py-1.5 text-sm border border-gray-200 rounded-lg disabled:opacity-40 hover:bg-gray-50"
+                className="btn-secondary btn-sm disabled:opacity-40"
               >
                 Next
               </button>
@@ -348,23 +324,23 @@ const VouchersManagement: React.FC = () => {
 
       {/* Generate modal */}
       {showModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-xl p-6 w-full max-w-md mx-4">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl font-bold text-gray-900">Generate Vouchers</h2>
-              <button onClick={() => setShowModal(false)} className="text-gray-400 hover:text-gray-600">
+        <div className="modal-backdrop" onClick={() => setShowModal(false)}>
+          <div className="modal-panel" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-head">
+              <h2 className="modal-title">Generate Vouchers</h2>
+              <button onClick={() => setShowModal(false)} className="btn-ghost">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleGenerate} className="space-y-4">
+            <form onSubmit={handleGenerate} className="modal-body">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Plan</label>
+                <label className="label">Plan</label>
                 <select
                   required
                   value={formData.planId}
                   onChange={(e) => setFormData({ ...formData, planId: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="select"
                 >
                   <option value="">Select a plan…</option>
                   {plans.filter(p => p.isActive).map(plan => (
@@ -377,7 +353,7 @@ const VouchersManagement: React.FC = () => {
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Quantity</label>
+                  <label className="label">Quantity</label>
                   <input
                     type="number"
                     required
@@ -385,12 +361,12 @@ const VouchersManagement: React.FC = () => {
                     max="500"
                     value={formData.quantity}
                     onChange={(e) => setFormData({ ...formData, quantity: e.target.value })}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="input"
                     placeholder="50"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Valid for (days)</label>
+                  <label className="label">Valid for (days)</label>
                   <input
                     type="number"
                     required
@@ -398,14 +374,14 @@ const VouchersManagement: React.FC = () => {
                     max="3650"
                     value={formData.expiresInDays}
                     onChange={(e) => setFormData({ ...formData, expiresInDays: e.target.value })}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="input"
                     placeholder="30"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="label">
                   Batch prefix <span className="text-gray-400 font-normal">(optional)</span>
                 </label>
                 <input
@@ -414,24 +390,24 @@ const VouchersManagement: React.FC = () => {
                   pattern="[A-Za-z0-9]*"
                   value={formData.prefix}
                   onChange={(e) => setFormData({ ...formData, prefix: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent uppercase"
+                  className="input uppercase"
                   placeholder="e.g. KIB"
                 />
                 <p className="text-xs text-gray-500 mt-1">Codes look like: KIB-XXXX-XXXX-XXXX</p>
               </div>
 
-              <div className="flex space-x-3 pt-4">
+              <div className="modal-foot -mx-5 -mb-4 mt-2">
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
-                  className="flex-1 px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors"
+                  className="btn-secondary flex-1"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={generating}
-                  className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50"
+                  className="btn-primary flex-1"
                 >
                   {generating ? 'Generating…' : 'Generate'}
                 </button>

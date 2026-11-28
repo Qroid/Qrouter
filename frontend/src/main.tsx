@@ -4,6 +4,11 @@ import { BrowserRouter } from 'react-router-dom'
 import { Toaster } from 'react-hot-toast'
 import App from './App'
 import './index.css'
+import { loadBrand } from './lib/theme'
+
+// Apply the operator's brand color before the first paint (cached value is
+// applied synchronously; the network fetch refreshes it in the background).
+void loadBrand()
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
@@ -14,8 +19,10 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
         toastOptions={{
           duration: 4000,
           style: {
-            background: '#363636',
+            background: '#1f2937',
             color: '#fff',
+            borderRadius: '6px',
+            fontSize: '14px',
           },
           success: {
             duration: 3000,

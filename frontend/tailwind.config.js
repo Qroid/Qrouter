@@ -1,3 +1,26 @@
+/**
+ * Design tokens.
+ *
+ * The `brand` (and legacy `primary`) scales are driven by CSS custom
+ * properties so operators can re-brand the whole app from Settings:
+ * `lib/theme.ts` computes a full 50–900 scale from the configured
+ * primaryColor and writes `--brand-*` onto :root at runtime.
+ */
+const brandScale = (n) => `rgb(var(--brand-${n}) / <alpha-value>)`
+
+const brand = {
+  50: brandScale(50),
+  100: brandScale(100),
+  200: brandScale(200),
+  300: brandScale(300),
+  400: brandScale(400),
+  500: brandScale(500),
+  600: brandScale(600),
+  700: brandScale(700),
+  800: brandScale(800),
+  900: brandScale(900),
+}
+
 /** @type {import('tailwindcss').Config} */
 export default {
   content: [
@@ -7,37 +30,13 @@ export default {
   theme: {
     extend: {
       colors: {
-        primary: {
-          50: '#eff6ff',
-          100: '#dbeafe',
-          200: '#bfdbfe',
-          300: '#93c5fd',
-          400: '#60a5fa',
-          500: '#3b82f6',
-          600: '#2563eb',
-          700: '#1d4ed8',
-          800: '#1e40af',
-          900: '#1e3a8a',
-        },
-        success: {
-          50: '#f0fdf4',
-          100: '#dcfce7',
-          200: '#bbf7d0',
-          300: '#86efac',
-          400: '#4ade80',
-          500: '#22c55e',
-          600: '#16a34a',
-          700: '#15803d',
-          800: '#166534',
-          900: '#14532d',
-        }
+        brand,
+        // `primary` is kept as an alias — older components use it.
+        primary: brand,
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', 'sans-serif'],
+        sans: ['system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'Helvetica', 'Arial', 'sans-serif'],
       },
-      animation: {
-        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
-      }
     },
   },
   plugins: [],

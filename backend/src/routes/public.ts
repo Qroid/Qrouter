@@ -12,6 +12,44 @@ import { AuthRequest } from '../middleware/auth';
 const router = express.Router();
 const prisma = new PrismaClient();
 
+// Brand config for the portal / admin shell (public).
+// The frontend derives a full color scale from primaryColor and applies
+// it as CSS variables, so operators can re-brand from Settings.
+router.get('/brand', async (req: Request, res: Response) => {
+  try {
+    const orgId = (req as AuthRequest).organizationId;
+    if (!orgId) {
+      res.status(400).json({ success: false, error: 'Organization not found' });
+      return;
+    }
+
+    const config = await prisma.captivePortalConfig.findUnique({
+      where: { organizationId: orgId }
+    });
+
+    const org = await prisma.organization.findUnique({
+      where: { id: orgId },
+      select: { name: true, phone: true, email: true }
+    });
+
+    res.json({
+      success: true,
+      data: {
+        title: config?.title ?? org?.name ?? 'Qrouter',
+        subtitle: config?.subtitle ?? null,
+        logoUrl: config?.logoUrl ?? null,
+        primaryColor: config?.primaryColor ?? '#2563eb',
+        supportPhone: config?.supportPhone ?? org?.phone ?? null,
+        supportEmail: config?.supportEmail ?? org?.email ?? null,
+        termsUrl: config?.termsUrl ?? null
+      }
+    });
+  } catch (error) {
+    console.error('Brand config error:', error);
+    res.status(500).json({ success: false, error: 'Failed to load brand config' });
+  }
+});
+
 // Get all active plans (public) - scoped to organization
 router.get('/plans', async (req: Request, res: Response) => {
   try {

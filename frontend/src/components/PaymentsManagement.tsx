@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react'
-import { DollarSign, Download, Calendar, CreditCard } from 'lucide-react'
 import { adminAPI } from '../services/api'
 import { formatCurrency } from '../utils/formatters'
 import toast from 'react-hot-toast'
-import type { Payment } from '../types'
+import type { Payment, PaymentsResponse } from '../types'
 
 const PaymentsManagement: React.FC = () => {
   const [payments, setPayments] = useState<Payment[]>([])
+  const [summary, setSummary] = useState<PaymentsResponse['summary'] | null>(null)
   const [loading, setLoading] = useState(true)
   const [currentPage, setCurrentPage] = useState(1)
   const [totalPages, setTotalPages] = useState(1)
@@ -28,6 +28,7 @@ const PaymentsManagement: React.FC = () => {
       if (response.success && response.data) {
         setPayments(response.data.payments)
         setTotalPages(response.data.pagination.pages)
+        setSummary(response.data.summary)
       }
     } catch (error) {
       toast.error('Failed to load payments')
@@ -37,112 +38,90 @@ const PaymentsManagement: React.FC = () => {
   }
 
   const getStatusColor = (status: string) => {
-    switch (status.toLowerCase()) {
-      case 'completed': return 'bg-green-100 text-green-900 border border-green-200'
-      case 'pending': return 'bg-yellow-100 text-yellow-900 border border-yellow-200'
-      case 'failed': return 'bg-red-100 text-red-900 border border-red-200'
-      case 'cancelled': return 'bg-gray-100 text-gray-900 border border-gray-200'
-      default: return 'bg-gray-100 text-gray-900 border border-gray-200'
+    switch (status) {
+      case 'COMPLETED': return 'text-emerald-700'
+      case 'PENDING': return 'text-amber-700'
+      case 'FAILED': return 'text-red-700'
+      default: return 'text-gray-500'
     }
   }
 
-  const totalRevenue = payments
-    .filter(p => p.status === 'COMPLETED')
-    .reduce((sum, p) => sum + p.amount, 0)
+  const exportCsv = () => {
+    if (payments.length === 0) {
+      toast.error('Nothing to export on this page')
+      return
+    }
+    const header = ['id', 'customer', 'plan', 'amount', 'currency', 'method', 'status', 'receipt', 'createdAt']
+    const rows = payments.map(p => [
+      p.id,
+      p.user ? `${p.user.firstName || ''} ${p.user.lastName || ''}`.trim() || p.user.phone : '',
+      p.plan?.name || '',
+      p.amount,
+      p.currency,
+      p.paymentMethod,
+      p.status,
+      p.mpesaReceiptNumber || '',
+      p.createdAt
+    ])
+    const csv = [header, ...rows]
+      .map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(','))
+      .join('\n')
+    const blob = new Blob([csv], { type: 'text/csv' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `payments-page-${currentPage}.csv`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
+  const statCards = summary
+    ? [
+        { label: 'Completed revenue', value: formatCurrency(summary.completedRevenue) },
+        { label: 'Completed', value: summary.completed.toLocaleString() },
+        { label: 'Pending', value: summary.pending.toLocaleString() },
+        { label: 'Failed', value: summary.failed.toLocaleString() },
+      ]
+    : []
 
   return (
     <div className="space-y-6 sm:space-y-8">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-2">
         <div>
-          <h1 className="text-3xl font-bold bg-gradient-to-r from-gray-900 via-indigo-900 to-purple-900 bg-clip-text text-transparent">Payments Management</h1>
-          <p className="text-gray-600 mt-1">Track and manage all payment transactions</p>
+          <h1 className="page-title">Payments</h1>
+          <p className="page-sub">Track and manage all payment transactions</p>
         </div>
-        <button className="inline-flex items-center px-6 py-3 bg-gradient-to-r from-emerald-600 to-green-600 text-white text-sm font-semibold rounded-xl hover:from-emerald-700 hover:to-green-700 transition-all duration-200 shadow-lg hover:shadow-xl">
-          <Download className="w-4 h-4 mr-2" />
-          Export Report
+        <button onClick={exportCsv} className="btn-secondary">
+          Export page as CSV
         </button>
       </div>
 
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        <div className="bg-gradient-to-br from-emerald-50 to-green-50 rounded-2xl border border-emerald-100 p-6 hover:shadow-xl hover:scale-105 transition-all duration-300">
-          <div className="flex items-center justify-between mb-4">
-            <div className="w-12 h-12 bg-gradient-to-br from-emerald-500 to-green-500 rounded-xl flex items-center justify-center shadow-lg">
-              <DollarSign className="w-6 h-6 text-white" />
+      {/* Stats */}
+      {summary && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          {statCards.map(card => (
+            <div key={card.label} className="card p-5">
+              <p className="stat-label mb-1">{card.label}</p>
+              <p className="stat-value">{card.value}</p>
             </div>
-            <div className="text-xs font-semibold px-2 py-1 rounded-full bg-emerald-100 text-emerald-700">
-              Total
-            </div>
-          </div>
-          <div>
-            <p className="text-sm font-medium text-gray-600 mb-1">Total Revenue</p>
-            <p className="text-2xl font-bold text-gray-900">{formatCurrency(totalRevenue)}</p>
-          </div>
+          ))}
         </div>
-        
-        <div className="bg-gradient-to-br from-blue-50 to-cyan-50 rounded-2xl border border-blue-100 p-6 hover:shadow-xl hover:scale-105 transition-all duration-300">
-          <div className="flex items-center justify-between mb-4">
-            <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-xl flex items-center justify-center shadow-lg">
-              <CreditCard className="w-6 h-6 text-white" />
-            </div>
-            <div className="text-xs font-semibold px-2 py-1 rounded-full bg-blue-100 text-blue-700">
-              Count
-            </div>
-          </div>
-          <div>
-            <p className="text-sm font-medium text-gray-600 mb-1">Total Payments</p>
-            <p className="text-2xl font-bold text-gray-900">{payments.length}</p>
-          </div>
-        </div>
-
-        <div className="bg-gradient-to-br from-amber-50 to-yellow-50 rounded-2xl border border-amber-100 p-6 hover:shadow-xl hover:scale-105 transition-all duration-300">
-          <div className="flex items-center justify-between mb-4">
-            <div className="w-12 h-12 bg-gradient-to-br from-amber-500 to-yellow-500 rounded-xl flex items-center justify-center shadow-lg">
-              <Calendar className="w-6 h-6 text-white" />
-            </div>
-            <div className="text-xs font-semibold px-2 py-1 rounded-full bg-amber-100 text-amber-700">
-              Pending
-            </div>
-          </div>
-          <div>
-            <p className="text-sm font-medium text-gray-600 mb-1">Pending</p>
-            <p className="text-2xl font-bold text-gray-900">
-              {payments.filter(p => p.status === 'PENDING').length}
-            </p>
-          </div>
-        </div>
-
-        <div className="bg-gradient-to-br from-red-50 to-pink-50 rounded-2xl border border-red-100 p-6 hover:shadow-xl hover:scale-105 transition-all duration-300">
-          <div className="flex items-center justify-between mb-4">
-            <div className="w-12 h-12 bg-gradient-to-br from-red-500 to-pink-500 rounded-xl flex items-center justify-center shadow-lg">
-              <span className="text-white font-bold text-lg">✗</span>
-            </div>
-            <div className="text-xs font-semibold px-2 py-1 rounded-full bg-red-100 text-red-700">
-              Failed
-            </div>
-          </div>
-          <div>
-            <p className="text-sm font-medium text-gray-600 mb-1">Failed</p>
-            <p className="text-2xl font-bold text-gray-900">
-              {payments.filter(p => p.status === 'FAILED').length}
-            </p>
-          </div>
-        </div>
-      </div>
+      )}
 
       {/* Filters */}
-      <div className="bg-white/70 backdrop-blur-sm rounded-2xl border border-white/50 shadow-xl p-6">
+      <div className="card p-6">
         <div className="flex flex-col sm:flex-row gap-4">
           <div className="w-full sm:w-64">
-            <label className="block text-sm font-semibold text-gray-700 mb-3">Filter by Status</label>
+            <label htmlFor="payment-status" className="label">Filter by Status</label>
             <select
+              id="payment-status"
               value={statusFilter}
               onChange={(e) => {
                 setStatusFilter(e.target.value)
                 setCurrentPage(1)
               }}
-              className="w-full px-4 py-3 bg-gray-50 border-0 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all font-medium"
+              className="select"
             >
               <option value="all">All Payments</option>
               <option value="COMPLETED">Completed</option>
@@ -155,14 +134,9 @@ const PaymentsManagement: React.FC = () => {
       </div>
 
       {/* Payments Table */}
-      <div className="bg-white/70 backdrop-blur-sm rounded-2xl border border-white/50 shadow-xl overflow-hidden">
-        <div className="px-6 py-5 border-b border-gray-100 bg-gradient-to-r from-indigo-50 to-purple-50">
-          <div className="flex items-center">
-            <div className="w-8 h-8 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-lg flex items-center justify-center mr-3">
-              <DollarSign className="w-4 h-4 text-white" />
-            </div>
-            <h3 className="text-xl font-bold text-gray-900">Payment History</h3>
-          </div>
+      <div className="card overflow-hidden">
+        <div className="px-6 py-5 border-b border-gray-100">
+          <h3 className="text-base font-semibold text-gray-900">Payment History</h3>
         </div>
         
         {loading ? (
@@ -174,22 +148,22 @@ const PaymentsManagement: React.FC = () => {
           <>
             {/* Desktop Table */}
             <div className="hidden lg:block overflow-x-auto">
-              <table className="w-full">
-                <thead className="bg-gray-50 border-b border-gray-200">
+              <table className="tbl">
+                <thead>
                   <tr>
-                    <th className="px-6 py-4 text-left text-xs font-semibold text-gray-900 uppercase tracking-wider">Transaction</th>
-                    <th className="px-6 py-4 text-left text-xs font-semibold text-gray-900 uppercase tracking-wider">Customer</th>
-                    <th className="px-6 py-4 text-left text-xs font-semibold text-gray-900 uppercase tracking-wider">Plan</th>
-                    <th className="px-6 py-4 text-left text-xs font-semibold text-gray-900 uppercase tracking-wider">Amount</th>
-                    <th className="px-6 py-4 text-left text-xs font-semibold text-gray-900 uppercase tracking-wider">Method</th>
-                    <th className="px-6 py-4 text-left text-xs font-semibold text-gray-900 uppercase tracking-wider">Status</th>
-                    <th className="px-6 py-4 text-left text-xs font-semibold text-gray-900 uppercase tracking-wider">Date</th>
+                    <th>Transaction</th>
+                    <th>Customer</th>
+                    <th>Plan</th>
+                    <th>Amount</th>
+                    <th>Method</th>
+                    <th>Status</th>
+                    <th>Date</th>
                   </tr>
                 </thead>
-                <tbody className="bg-white divide-y divide-gray-100">
+                <tbody>
                   {payments.map((payment) => (
-                    <tr key={payment.id} className="hover:bg-gray-50 transition-colors">
-                      <td className="px-6 py-4">
+                    <tr key={payment.id}>
+                      <td>
                         <div>
                           <div className="text-sm font-medium text-gray-900">
                             {payment.id.slice(0, 8)}...
@@ -201,7 +175,7 @@ const PaymentsManagement: React.FC = () => {
                           )}
                         </div>
                       </td>
-                      <td className="px-6 py-4">
+                      <td>
                         <div>
                           <div className="text-sm font-medium text-gray-900">
                             {payment.user?.firstName && payment.user?.lastName 
@@ -214,28 +188,27 @@ const PaymentsManagement: React.FC = () => {
                           </div>
                         </div>
                       </td>
-                      <td className="px-6 py-4">
+                      <td>
                         <div className="text-sm font-medium text-gray-900">
                           {payment.plan?.name || 'Unknown Plan'}
                         </div>
                       </td>
-                      <td className="px-6 py-4">
+                      <td>
                         <div className="text-sm font-semibold text-gray-900">
                           {formatCurrency(payment.amount)}
                         </div>
                       </td>
-                      <td className="px-6 py-4">
-                        <div className="flex items-center text-sm text-gray-700">
-                          <span className="mr-2">📱</span>
+                      <td>
+                        <div className="text-sm text-gray-700">
                           {payment.paymentMethod}
                         </div>
                       </td>
-                      <td className="px-6 py-4">
-                        <span className={`inline-flex items-center px-2.5 py-0.5 text-xs font-medium rounded-full ${getStatusColor(payment.status)}`}>
+                      <td>
+                        <span className={`text-sm font-medium ${getStatusColor(payment.status)}`}>
                           {payment.status}
                         </span>
                       </td>
-                      <td className="px-6 py-4">
+                      <td>
                         <div className="text-sm text-gray-900">
                           {new Date(payment.createdAt).toLocaleDateString()}
                         </div>
@@ -265,7 +238,7 @@ const PaymentsManagement: React.FC = () => {
                         {payment.user?.phone}
                       </div>
                     </div>
-                    <span className={`inline-flex items-center px-2 py-1 text-xs font-medium rounded-full ${getStatusColor(payment.status)}`}>
+                    <span className={`text-sm font-medium ${getStatusColor(payment.status)}`}>
                       {payment.status}
                     </span>
                   </div>
@@ -281,7 +254,7 @@ const PaymentsManagement: React.FC = () => {
                     </div>
                     <div>
                       <div className="text-gray-500 text-xs">Method</div>
-                      <div className="text-gray-700">📱 {payment.paymentMethod}</div>
+                      <div className="text-gray-700">{payment.paymentMethod}</div>
                     </div>
                     <div>
                       <div className="text-gray-500 text-xs">Date</div>
@@ -313,14 +286,14 @@ const PaymentsManagement: React.FC = () => {
               <button
                 onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
                 disabled={currentPage === 1}
-                className="px-3 py-2 border border-gray-300 rounded-lg text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-white transition-colors"
+                className="btn-secondary"
               >
                 Previous
               </button>
               <button
                 onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
                 disabled={currentPage === totalPages}
-                className="px-3 py-2 border border-gray-300 rounded-lg text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-white transition-colors"
+                className="btn-secondary"
               >
                 Next
               </button>

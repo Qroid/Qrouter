@@ -8,11 +8,11 @@ import type { NasDevice, NasType, NetworkOverview } from '../types'
 const severityClass = (severity: string): string => {
   switch (severity) {
     case 'CRITICAL':
-      return 'bg-red-100 text-red-700'
+      return 'text-red-700'
     case 'WARNING':
-      return 'bg-amber-100 text-amber-700'
+      return 'text-amber-700'
     default:
-      return 'bg-sky-100 text-sky-700'
+      return 'text-gray-600'
   }
 }
 
@@ -138,24 +138,24 @@ const NetworkManagement: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-2">
         <div>
-          <h1 className="text-3xl font-bold bg-gradient-to-r from-gray-900 via-indigo-900 to-purple-900 bg-clip-text text-transparent">
+          <h1 className="page-title">
             Network
           </h1>
-          <p className="text-gray-600 mt-1">Routers, live sessions and network health</p>
+          <p className="page-sub">Routers, live sessions and network health</p>
         </div>
         <div className="flex gap-2">
           <button
             onClick={() => setShowForm((v) => !v)}
-            className="inline-flex items-center px-4 py-2.5 bg-gradient-to-r from-indigo-600 to-purple-600 text-white text-sm font-semibold rounded-xl hover:from-indigo-700 hover:to-purple-700"
+            className="btn-primary"
           >
-            <Plus className="w-4 h-4 mr-2" />
+            <Plus className="w-4 h-4" />
             Add router
           </button>
           <button
             onClick={fetchOverview}
-            className="inline-flex items-center px-4 py-2.5 bg-white border border-gray-200 text-gray-700 text-sm font-semibold rounded-xl hover:bg-gray-50"
+            className="btn-secondary"
           >
-            <RefreshCw className="w-4 h-4 mr-2" />
+            <RefreshCw className="w-4 h-4" />
             Refresh
           </button>
         </div>
@@ -163,9 +163,9 @@ const NetworkManagement: React.FC = () => {
 
       {/* Add router form */}
       {showForm && (
-        <div className="bg-white/70 backdrop-blur-sm rounded-2xl border border-white/50 shadow-xl p-6">
+        <div className="card p-6">
           <h2 className="text-lg font-bold text-gray-900 mb-4 flex items-center">
-            <Radio className="w-4 h-4 mr-2 text-indigo-600" />
+            <Radio className="w-4 h-4 mr-2 text-brand-600" />
             Register a router
           </h2>
 
@@ -174,18 +174,18 @@ const NetworkManagement: React.FC = () => {
               value={newDevice.name}
               onChange={(e) => setNewDevice({ ...newDevice, name: e.target.value })}
               placeholder="Name (e.g. Karen Tower)"
-              className="px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500"
+              className="input"
             />
             <input
               value={newDevice.host}
               onChange={(e) => setNewDevice({ ...newDevice, host: e.target.value })}
               placeholder="Host / IP"
-              className="px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500"
+              className="input"
             />
             <select
               value={newDevice.type}
               onChange={(e) => setNewDevice({ ...newDevice, type: e.target.value as NasType })}
-              className="px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500"
+              className="select"
             >
               <option value="MIKROTIK">MikroTik</option>
               <option value="UBIQUITI">Ubiquiti</option>
@@ -197,38 +197,38 @@ const NetworkManagement: React.FC = () => {
               value={newDevice.apiPort}
               onChange={(e) => setNewDevice({ ...newDevice, apiPort: e.target.value })}
               placeholder="API port"
-              className="px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500"
+              className="input"
             />
             <input
               value={newDevice.username}
               onChange={(e) => setNewDevice({ ...newDevice, username: e.target.value })}
               placeholder="Username"
-              className="px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500"
+              className="input"
             />
             <input
               type="password"
               value={newDevice.password}
               onChange={(e) => setNewDevice({ ...newDevice, password: e.target.value })}
               placeholder="Password"
-              className="px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500"
+              className="input"
             />
             <input
               value={newDevice.location}
               onChange={(e) => setNewDevice({ ...newDevice, location: e.target.value })}
               placeholder="Location (optional)"
-              className="px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500"
+              className="input"
             />
             <input
               type="password"
               value={newDevice.secret}
               onChange={(e) => setNewDevice({ ...newDevice, secret: e.target.value })}
               placeholder="RADIUS secret (optional)"
-              className="px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500"
+              className="input"
             />
             <button
               type="submit"
               disabled={submitting}
-              className="px-6 py-2.5 bg-gradient-to-r from-indigo-600 to-purple-600 text-white text-sm font-semibold rounded-xl hover:from-indigo-700 hover:to-purple-700 disabled:opacity-50"
+              className="btn-primary"
             >
               Save router
             </button>
@@ -238,7 +238,7 @@ const NetworkManagement: React.FC = () => {
 
       {/* Alerts */}
       {overview.alerts.length > 0 && (
-        <div className="bg-red-50/80 border border-red-100 rounded-2xl p-4">
+        <div className="bg-red-50 border border-red-100 rounded-lg p-4">
           <h3 className="text-sm font-bold text-red-800 flex items-center mb-3">
             <AlertTriangle className="w-4 h-4 mr-2" />
             {overview.alerts.length} open alert{overview.alerts.length !== 1 ? 's' : ''}
@@ -247,7 +247,7 @@ const NetworkManagement: React.FC = () => {
             {overview.alerts.map((alert) => (
               <li key={alert.id} className="flex items-start justify-between gap-4 text-sm">
                 <div>
-                  <span className={`inline-flex px-2 py-0.5 text-xs font-medium rounded-full mr-2 ${severityClass(alert.severity)}`}>
+                  <span className={`text-xs font-medium mr-2 ${severityClass(alert.severity)}`}>
                     {alert.severity}
                   </span>
                   <span className="text-gray-800 font-medium">{alert.title}</span>
@@ -261,7 +261,7 @@ const NetworkManagement: React.FC = () => {
       )}
 
       {/* Devices */}
-      <div className="bg-white/70 backdrop-blur-sm rounded-2xl border border-white/50 shadow-xl overflow-hidden">
+      <div className="card overflow-hidden">
         <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
           <h2 className="text-lg font-bold text-gray-900">Routers</h2>
           <span className="text-sm text-gray-500">{overview.devices.length} device(s)</span>
@@ -275,34 +275,34 @@ const NetworkManagement: React.FC = () => {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-100">
-              <thead className="bg-gray-50/80">
+            <table className="tbl">
+              <thead>
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Name</th>
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Type</th>
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Host</th>
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Location</th>
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Last seen</th>
-                  <th className="px-6 py-3 text-right text-xs font-semibold text-gray-500 uppercase">Action</th>
+                  <th>Name</th>
+                  <th>Type</th>
+                  <th>Host</th>
+                  <th>Location</th>
+                  <th>Last seen</th>
+                  <th className="text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100">
+              <tbody>
                 {overview.devices.map((device) => (
-                  <tr key={device.id} className="hover:bg-gray-50/60">
-                    <td className="px-6 py-4 text-sm font-medium text-gray-900">{device.name}</td>
-                    <td className="px-6 py-4 text-sm text-gray-600">{device.type}</td>
-                    <td className="px-6 py-4 text-sm text-gray-600">
+                  <tr key={device.id}>
+                    <td className="font-medium text-gray-900">{device.name}</td>
+                    <td>{device.type}</td>
+                    <td>
                       {device.host}:{device.apiPort}
                     </td>
-                    <td className="px-6 py-4 text-sm text-gray-600">{device.location ?? '—'}</td>
-                    <td className="px-6 py-4 text-sm text-gray-600">
+                    <td>{device.location ?? '—'}</td>
+                    <td>
                       {device.lastSeenAt ? formatDate(device.lastSeenAt) : 'Never'}
                     </td>
-                    <td className="px-6 py-4 text-right">
+                    <td className="text-right">
                       <button
                         onClick={() => handleTest(device)}
                         disabled={testingId === device.id}
-                        className="px-3 py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 rounded-lg hover:bg-indigo-100 disabled:opacity-50"
+                        className="btn-secondary btn-sm"
                       >
                         {testingId === device.id ? 'Testing…' : 'Test'}
                       </button>
@@ -316,7 +316,7 @@ const NetworkManagement: React.FC = () => {
       </div>
 
       {/* Live sessions */}
-      <div className="bg-white/70 backdrop-blur-sm rounded-2xl border border-white/50 shadow-xl overflow-hidden">
+      <div className="card overflow-hidden">
         <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
           <h2 className="text-lg font-bold text-gray-900 flex items-center">
             <Activity className="w-4 h-4 mr-2 text-emerald-600" />
@@ -329,35 +329,35 @@ const NetworkManagement: React.FC = () => {
           <div className="p-8 text-center text-gray-500">No active sessions reported by your routers.</div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-100">
-              <thead className="bg-gray-50/80">
+            <table className="tbl">
+              <thead>
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">User</th>
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Router</th>
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">IP</th>
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">MAC</th>
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Usage</th>
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Uptime</th>
-                  <th className="px-6 py-3 text-right text-xs font-semibold text-gray-500 uppercase">Action</th>
+                  <th>User</th>
+                  <th>Router</th>
+                  <th>IP</th>
+                  <th>MAC</th>
+                  <th>Usage</th>
+                  <th>Uptime</th>
+                  <th className="text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100">
+              <tbody>
                 {overview.activeSessions.map((session) => (
-                  <tr key={`${session.deviceId ?? 'nas'}-${session.sessionId}`} className="hover:bg-gray-50/60">
-                    <td className="px-6 py-4 text-sm font-medium text-gray-900">{session.username ?? '—'}</td>
-                    <td className="px-6 py-4 text-sm text-gray-600">{session.deviceName ?? '—'}</td>
-                    <td className="px-6 py-4 text-sm text-gray-600">{session.ipAddress ?? '—'}</td>
-                    <td className="px-6 py-4 text-sm text-gray-600">{session.macAddress ?? '—'}</td>
-                    <td className="px-6 py-4 text-sm text-gray-600">
+                  <tr key={`${session.deviceId ?? 'nas'}-${session.sessionId}`}>
+                    <td className="font-medium text-gray-900">{session.username ?? '—'}</td>
+                    <td>{session.deviceName ?? '—'}</td>
+                    <td>{session.ipAddress ?? '—'}</td>
+                    <td>{session.macAddress ?? '—'}</td>
+                    <td>
                       {formatBytes(session.bytesIn + session.bytesOut)}
                     </td>
-                    <td className="px-6 py-4 text-sm text-gray-600">{session.uptime ?? '—'}</td>
-                    <td className="px-6 py-4 text-right">
+                    <td>{session.uptime ?? '—'}</td>
+                    <td className="text-right">
                       <button
                         onClick={() => handleDisconnect(session.sessionId, session.username)}
-                        className="inline-flex items-center px-3 py-1.5 text-xs font-semibold text-white bg-gradient-to-r from-red-500 to-rose-600 rounded-lg hover:from-red-600 hover:to-rose-700"
+                        className="btn btn-sm bg-red-600 text-white hover:bg-red-700"
                       >
-                        <Power className="w-3 h-3 mr-1" />
+                        <Power className="w-3 h-3" />
                         Disconnect
                       </button>
                     </td>

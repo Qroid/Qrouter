@@ -26,7 +26,10 @@ import type {
   VouchersResponse,
   VoucherGenerateInput,
   VoucherRedeemInput,
-  VoucherRedeemResponse
+  VoucherRedeemResponse,
+  BrandingConfig,
+  OrganizationSettings,
+  MpesaStatus
 } from '../types'
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api'
@@ -246,6 +249,23 @@ export const adminAPI = {
 
   deleteVoucher: (id: string): Promise<ApiResponse<{ message: string }>> =>
     privateApi.delete(`/vouchers/${id}`).then(res => res.data),
+
+  getBranding: (): Promise<ApiResponse<BrandingConfig>> =>
+    privateApi.get('/admin/branding').then(res => res.data),
+
+  updateBranding: (data: Partial<Pick<BrandingConfig,
+    'title' | 'subtitle' | 'logoUrl' | 'primaryColor' | 'termsUrl' | 'supportPhone' | 'supportEmail'
+  >>): Promise<ApiResponse<BrandingConfig>> =>
+    privateApi.put('/admin/branding', data).then(res => res.data),
+
+  getOrganization: (): Promise<ApiResponse<OrganizationSettings>> =>
+    privateApi.get('/admin/organization').then(res => res.data),
+
+  updateOrganization: (data: Partial<Pick<OrganizationSettings, 'name' | 'email' | 'phone'>>): Promise<ApiResponse<OrganizationSettings>> =>
+    privateApi.put('/admin/organization', data).then(res => res.data),
+
+  getIntegrations: (): Promise<ApiResponse<{ mpesa: MpesaStatus }>> =>
+    privateApi.get('/admin/integrations').then(res => res.data),
 }
 
 // User API (Authenticated customers)

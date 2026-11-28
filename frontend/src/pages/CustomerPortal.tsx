@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react'
-import { Wifi, Check, Clock, Zap, CreditCard, Download, Phone, AlertCircle, Ticket } from 'lucide-react'
 import { formatCurrency, formatDuration, isValidKenyanPhone } from '../utils/formatters'
 import { publicAPI } from '../services/api'
 import toast from 'react-hot-toast'
+import { loadBrand } from '../lib/theme'
 import type { Plan } from '../types'
+import type { BrandConfig } from '../lib/theme'
 
 const CustomerPortal: React.FC = () => {
   const [plans, setPlans] = useState<Plan[]>([])
@@ -13,6 +14,7 @@ const CustomerPortal: React.FC = () => {
   const [loading, setLoading] = useState(false)
   const [paymentStatus, setPaymentStatus] = useState<string | null>(null)
   const [connectionStatus, setConnectionStatus] = useState('disconnected')
+  const [brand, setBrand] = useState<BrandConfig | null>(null)
 
   // Voucher redemption
   const [showVoucher, setShowVoucher] = useState(false)
@@ -23,6 +25,7 @@ const CustomerPortal: React.FC = () => {
 
   useEffect(() => {
     fetchPlans()
+    loadBrand().then(setBrand)
   }, [])
 
   const fetchPlans = async () => {
@@ -181,39 +184,27 @@ const CustomerPortal: React.FC = () => {
   }
 
   const PlanCard: React.FC<{ plan: Plan }> = ({ plan }) => (
-    <div className="bg-white rounded-lg shadow-lg border border-gray-200 p-6 hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1">
+    <div className="card p-6">
       <div className="text-center">
-        <div className="inline-flex items-center justify-center w-12 h-12 bg-primary-100 rounded-full mb-4">
-          <Wifi className="w-6 h-6 text-primary-600" />
-        </div>
-        <h3 className="text-xl font-bold text-gray-900 mb-2">{plan.name}</h3>
+        <h3 className="text-lg font-semibold text-gray-900 mb-1">{plan.name}</h3>
         {plan.description && (
-          <p className="text-gray-600 mb-4">{plan.description}</p>
+          <p className="text-sm text-gray-500 mb-3">{plan.description}</p>
         )}
-        
-        <div className="text-3xl font-bold text-primary-600 mb-4">
+
+        <div className="text-2xl font-semibold text-gray-900 mb-4">
           {formatCurrency(plan.price)}
           <span className="text-sm text-gray-500 font-normal">/{formatDuration(plan.duration)}</span>
         </div>
 
-        <div className="space-y-3 mb-6">
-          <div className="flex items-center justify-center text-sm text-gray-600">
-            <Zap className="w-4 h-4 mr-2 text-green-500" />
-            Speed: {plan.speedLimit}
-          </div>
-          <div className="flex items-center justify-center text-sm text-gray-600">
-            <Download className="w-4 h-4 mr-2 text-blue-500" />
-            Data: {plan.dataLimit}
-          </div>
-          <div className="flex items-center justify-center text-sm text-gray-600">
-            <Clock className="w-4 h-4 mr-2 text-green-500" />
-            Valid for {formatDuration(plan.duration)}
-          </div>
+        <div className="text-sm text-gray-600 space-y-1 mb-6">
+          <p>Speed: {plan.speedLimit}</p>
+          <p>Data: {plan.dataLimit}</p>
+          <p>Valid for {formatDuration(plan.duration)}</p>
         </div>
 
         <button
           onClick={() => handleSelectPlan(plan)}
-          className="w-full bg-primary-600 text-white py-3 px-4 rounded-lg hover:bg-primary-700 transition-colors font-medium"
+          className="btn-primary w-full py-3"
         >
           Select Plan
         </button>
@@ -224,24 +215,21 @@ const CustomerPortal: React.FC = () => {
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
-      <div className="bg-white shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <div className="bg-white border-b border-gray-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="text-center">
-            <div className="flex items-center justify-center mb-4">
-              <Wifi className="w-8 h-8 text-primary-600 mr-3" />
-              <h1 className="text-3xl font-bold text-gray-900">Qrouter</h1>
-            </div>
-            <p className="text-lg text-gray-600 mb-2">Smart WiFi Billing for the Modern Kenyan Network</p>
-            <p className="text-sm text-gray-500 italic">"Connect. Pay. Browse — Seamlessly."</p>
-            
+            <h1 className="text-2xl font-semibold text-gray-900">{brand?.title || 'Qrouter'}</h1>
+            {brand?.subtitle && (
+              <p className="mt-1 text-sm text-gray-500">{brand.subtitle}</p>
+            )}
+
             {/* Connection Status */}
-            <div className="mt-6 inline-flex items-center px-4 py-2 rounded-full bg-gray-100">
-              <div className={`w-3 h-3 rounded-full mr-2 ${
-                connectionStatus === 'connected' ? 'bg-green-500 pulse-dot' : 'bg-gray-400'
-              }`}></div>
-              <span className="text-sm font-medium">
-                {connectionStatus === 'connected' ? 'Connected to Internet' : 'Not Connected'}
-              </span>
+            <div className="mt-4 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-gray-100 text-sm text-gray-700">
+              <span
+                className={`w-2 h-2 rounded-full ${connectionStatus === 'connected' ? 'bg-emerald-500 pulse-dot' : 'bg-gray-400'}`}
+                aria-hidden="true"
+              ></span>
+              {connectionStatus === 'connected' ? 'Connected to Internet' : 'Not Connected'}
             </div>
           </div>
         </div>
@@ -249,69 +237,37 @@ const CustomerPortal: React.FC = () => {
 
       {/* Plans Grid */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="text-center mb-12">
-          <h2 className="text-2xl font-bold text-gray-900 mb-4">Choose Your Internet Plan</h2>
-          <p className="text-gray-600">Select a plan, pay via M-Pesa, and get instant internet access</p>
+        <div className="text-center mb-8">
+          <h2 className="text-xl font-semibold text-gray-900 mb-2">Choose Your Internet Plan</h2>
+          <p className="text-sm text-gray-500">Select a plan, pay via M-Pesa, and get instant internet access</p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {plans.map((plan) => (
             <PlanCard key={plan.id} plan={plan} />
           ))}
         </div>
 
         {/* Voucher redemption entry point */}
-        <div className="mt-12 bg-gradient-to-r from-indigo-600 to-purple-600 rounded-2xl p-8 text-white flex flex-col md:flex-row items-center justify-between gap-6 shadow-xl">
-          <div className="flex items-center">
-            <div className="w-14 h-14 bg-white/20 rounded-xl flex items-center justify-center mr-4 backdrop-blur-sm">
-              <Ticket className="w-7 h-7 text-white" />
-            </div>
-            <div>
-              <h3 className="text-xl font-bold">Have a voucher?</h3>
-              <p className="text-indigo-100">Enter your prepaid code to get instant access.</p>
-            </div>
+        <div className="mt-12 card p-6 flex flex-col md:flex-row items-center justify-between gap-4">
+          <div>
+            <h3 className="text-lg font-semibold text-gray-900">Have a voucher?</h3>
+            <p className="text-sm text-gray-500">Enter your prepaid code to get instant access.</p>
           </div>
-          <button
-            onClick={() => setShowVoucher(true)}
-            className="bg-white text-indigo-700 font-semibold px-8 py-3 rounded-xl hover:bg-indigo-50 transition-colors shadow-lg"
-          >
+          <button onClick={() => setShowVoucher(true)} className="btn-primary">
             Redeem Voucher
           </button>
         </div>
 
-        {/* How it Works */}
-        <div className="mt-16 bg-white rounded-lg shadow-sm p-8">
-          <h2 className="text-2xl font-bold text-center mb-8">How It Works</h2>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-            <div className="text-center">
-              <div className="w-12 h-12 bg-primary-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <span className="text-primary-600 font-bold">1</span>
-              </div>
-              <h3 className="font-semibold mb-2">Choose Plan</h3>
-              <p className="text-sm text-gray-600">Select the internet plan that suits your needs</p>
-            </div>
-            <div className="text-center">
-              <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <span className="text-green-600 font-bold">2</span>
-              </div>
-              <h3 className="font-semibold mb-2">Pay via M-Pesa</h3>
-              <p className="text-sm text-gray-600">Enter your phone number and complete payment</p>
-            </div>
-            <div className="text-center">
-              <div className="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <span className="text-purple-600 font-bold">3</span>
-              </div>
-              <h3 className="font-semibold mb-2">Auto Connect</h3>
-              <p className="text-sm text-gray-600">System automatically connects you to internet</p>
-            </div>
-            <div className="text-center">
-              <div className="w-12 h-12 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <span className="text-orange-600 font-bold">4</span>
-              </div>
-              <h3 className="font-semibold mb-2">Start Browsing</h3>
-              <p className="text-sm text-gray-600">Enjoy high-speed internet access immediately</p>
-            </div>
-          </div>
+        {/* How it works */}
+        <div className="mt-12 card p-6">
+          <h2 className="text-lg font-semibold text-gray-900 mb-4">How it works</h2>
+          <ol className="text-sm text-gray-600 space-y-2 list-decimal pl-5">
+            <li><span className="font-medium text-gray-900">Choose a plan.</span> Pick the package that suits you.</li>
+            <li><span className="font-medium text-gray-900">Pay via M-Pesa.</span> Enter your phone number and approve the prompt.</li>
+            <li><span className="font-medium text-gray-900">Auto connect.</span> Your session starts as soon as payment lands.</li>
+            <li><span className="font-medium text-gray-900">Start browsing.</span> Redeem a voucher instead if you have one.</li>
+          </ol>
         </div>
       </div>
 
@@ -323,7 +279,8 @@ const CustomerPortal: React.FC = () => {
               <h2 className="text-xl font-bold">Complete Payment</h2>
               <button
                 onClick={() => setShowPayment(false)}
-                className="text-gray-400 hover:text-gray-600"
+                className="btn-ghost"
+                aria-label="Close"
               >
                 ×
               </button>
@@ -333,25 +290,23 @@ const CustomerPortal: React.FC = () => {
               <form onSubmit={handlePayment}>
                 <div className="mb-4 p-4 bg-gray-50 rounded-lg">
                   <h3 className="font-medium text-gray-900">{selectedPlan.name}</h3>
-                  <p className="text-2xl font-bold text-primary-600">{formatCurrency(selectedPlan.price)}</p>
-                  <p className="text-sm text-gray-600">{formatDuration(selectedPlan.duration)} • {selectedPlan.dataLimit}</p>
+                  <p className="text-2xl font-semibold text-gray-900">{formatCurrency(selectedPlan.price)}</p>
+                  <p className="text-sm text-gray-600">{formatDuration(selectedPlan.duration)} · {selectedPlan.dataLimit}</p>
                 </div>
                 
                 <div className="mb-4">
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label htmlFor="mpesa-phone" className="label">
                     M-Pesa Phone Number
                   </label>
-                  <div className="relative">
-                    <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
-                    <input
-                      type="tel"
-                      value={phoneNumber}
-                      onChange={(e) => setPhoneNumber(e.target.value)}
-                      placeholder="0712345678"
-                      className="input-field pl-10"
-                      required
-                    />
-                  </div>
+                  <input
+                    id="mpesa-phone"
+                    type="tel"
+                    value={phoneNumber}
+                    onChange={(e) => setPhoneNumber(e.target.value)}
+                    placeholder="0712345678"
+                    className="input"
+                    required
+                  />
                   <p className="text-xs text-gray-500 mt-1">
                     Enter your M-Pesa registered phone number
                   </p>
@@ -360,18 +315,15 @@ const CustomerPortal: React.FC = () => {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full bg-green-600 text-white py-3 px-4 rounded-lg hover:bg-green-700 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+                  className="btn-primary w-full py-3"
                 >
                   {loading ? (
                     <>
-                      <div className="loading-spinner mr-2"></div>
+                      <span className="loading-spinner"></span>
                       Processing...
                     </>
                   ) : (
-                    <>
-                      <CreditCard className="w-4 h-4 mr-2" />
-                      Pay {formatCurrency(selectedPlan.price)}
-                    </>
+                    `Pay ${formatCurrency(selectedPlan.price)}`
                   )}
                 </button>
               </form>
@@ -384,23 +336,17 @@ const CustomerPortal: React.FC = () => {
                 <p className="text-gray-600 mb-4">
                   Please check your phone and enter your M-Pesa PIN to complete the payment.
                 </p>
-                <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
-                  <div className="flex items-center">
-                    <AlertCircle className="w-5 h-5 text-yellow-600 mr-2" />
-                    <p className="text-sm text-yellow-800">
-                      You will receive an M-Pesa prompt on {phoneNumber}
-                    </p>
-                  </div>
+                <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 text-left">
+                  <p className="text-sm text-amber-800">
+                    You will receive an M-Pesa prompt on {phoneNumber}
+                  </p>
                 </div>
               </div>
             )}
 
             {paymentStatus === 'completed' && (
               <div className="text-center py-8">
-                <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <Check className="w-8 h-8 text-green-600" />
-                </div>
-                <h3 className="text-lg font-medium mb-2">Payment Successful!</h3>
+                <h3 className="text-lg font-medium mb-2">Payment successful</h3>
                 <p className="text-gray-600">
                   Connecting you to the internet...
                 </p>
@@ -409,22 +355,16 @@ const CustomerPortal: React.FC = () => {
 
             {paymentStatus === 'connected' && (
               <div className="text-center py-8">
-                <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <Wifi className="w-8 h-8 text-green-600" />
-                </div>
-                <h3 className="text-lg font-medium mb-2">Connected!</h3>
+                <h3 className="text-lg font-medium mb-2">Connected</h3>
                 <p className="text-gray-600">
-                  You are now connected to the internet. Enjoy browsing!
+                  You are now connected to the internet.
                 </p>
               </div>
             )}
 
             {paymentStatus === 'failed' && (
               <div className="text-center py-8">
-                <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <AlertCircle className="w-8 h-8 text-red-600" />
-                </div>
-                <h3 className="text-lg font-medium mb-2">Payment Failed</h3>
+                <h3 className="text-lg font-medium mb-2">Payment failed</h3>
                 <p className="text-gray-600 mb-4">
                   Your payment could not be processed. Please try again.
                 </p>
@@ -445,10 +385,11 @@ const CustomerPortal: React.FC = () => {
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-lg max-w-md w-full p-6">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl font-bold">Redeem Voucher</h2>
+              <h2 className="text-xl font-semibold">Redeem Voucher</h2>
               <button
                 onClick={() => { setShowVoucher(false); setRedeemSuccess(false) }}
-                className="text-gray-400 hover:text-gray-600"
+                className="btn-ghost"
+                aria-label="Close"
               >
                 ×
               </button>
@@ -456,67 +397,59 @@ const CustomerPortal: React.FC = () => {
 
             {!redeemSuccess ? (
               <form onSubmit={handleRedeemVoucher}>
-                <div className="mb-4 p-4 bg-indigo-50 rounded-lg flex items-start">
-                  <Ticket className="w-5 h-5 text-indigo-600 mr-3 mt-0.5 flex-shrink-0" />
-                  <p className="text-sm text-indigo-800">
+                <div className="mb-4 p-3 bg-gray-50 border border-gray-100 rounded-lg">
+                  <p className="text-sm text-gray-600">
                     Enter the code printed on your voucher card. Access starts immediately after redemption.
                   </p>
                 </div>
 
                 <div className="mb-4">
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Voucher Code</label>
+                  <label htmlFor="voucher-code" className="label">Voucher Code</label>
                   <input
+                    id="voucher-code"
                     type="text"
                     value={voucherCode}
                     onChange={(e) => setVoucherCode(e.target.value.toUpperCase())}
                     placeholder="XXXX-XXXX-XXXX"
-                    className="w-full px-3 py-3 border border-gray-300 rounded-lg font-mono text-lg tracking-widest text-center uppercase focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                    className="input font-mono text-center uppercase"
                     required
                     autoFocus
                   />
                 </div>
 
                 <div className="mb-4">
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Phone Number</label>
-                  <div className="relative">
-                    <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
-                    <input
-                      type="tel"
-                      value={voucherPhone}
-                      onChange={(e) => setVoucherPhone(e.target.value)}
-                      placeholder="0712345678"
-                      className="input-field pl-10"
-                      required
-                    />
-                  </div>
+                  <label htmlFor="voucher-phone" className="label">Phone Number</label>
+                  <input
+                    id="voucher-phone"
+                    type="tel"
+                    value={voucherPhone}
+                    onChange={(e) => setVoucherPhone(e.target.value)}
+                    placeholder="0712345678"
+                    className="input"
+                    required
+                  />
                   <p className="text-xs text-gray-500 mt-1">Used to identify your access session</p>
                 </div>
 
                 <button
                   type="submit"
                   disabled={redeeming}
-                  className="w-full bg-indigo-600 text-white py-3 px-4 rounded-lg hover:bg-indigo-700 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+                  className="btn-primary w-full py-3"
                 >
                   {redeeming ? (
                     <>
-                      <div className="loading-spinner mr-2"></div>
+                      <span className="loading-spinner"></span>
                       Redeeming...
                     </>
                   ) : (
-                    <>
-                      <Ticket className="w-4 h-4 mr-2" />
-                      Redeem & Connect
-                    </>
+                    'Redeem & Connect'
                   )}
                 </button>
               </form>
             ) : (
               <div className="text-center py-8">
-                <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <Check className="w-8 h-8 text-green-600" />
-                </div>
-                <h3 className="text-lg font-medium text-gray-900 mb-2">Voucher Redeemed!</h3>
-                <p className="text-gray-600">You are now connected to the internet. Enjoy browsing!</p>
+                <h3 className="text-lg font-medium text-gray-900 mb-2">Voucher redeemed</h3>
+                <p className="text-gray-600">You are now connected to the internet.</p>
               </div>
             )}
           </div>
@@ -527,14 +460,21 @@ const CustomerPortal: React.FC = () => {
       <footer className="bg-gray-800 text-white py-8">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center">
-            <div className="flex items-center justify-center mb-4">
-              <Wifi className="w-6 h-6 text-primary-400 mr-2" />
-              <span className="text-xl font-bold">Qrouter</span>
-            </div>
-            <p className="text-gray-400 mb-4">Smart WiFi Billing for the Modern Kenyan Network</p>
-            <div className="flex items-center justify-center space-x-6 text-sm text-gray-400">
-              <span>📞 Support: +254 700 000 000</span>
-              <span>📧 support@qrouter.com</span>
+            <div className="text-lg font-semibold mb-2">{brand?.title || 'Qrouter'}</div>
+            <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-1 text-sm text-gray-400">
+              {brand?.supportPhone && (
+                <a href={`tel:${brand.supportPhone.replace(/\s+/g, '')}`} className="hover:text-white">
+                  Support: {brand.supportPhone}
+                </a>
+              )}
+              {brand?.supportEmail && (
+                <a href={`mailto:${brand.supportEmail}`} className="hover:text-white">
+                  {brand.supportEmail}
+                </a>
+              )}
+              {!brand?.supportPhone && !brand?.supportEmail && (
+                <span>Support contact not configured</span>
+              )}
             </div>
           </div>
         </div>

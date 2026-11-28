@@ -74,7 +74,7 @@ export interface Payment {
   mpesaReceiptNumber?: string
   checkoutRequestId?: string
   paymentMethod: string
-  status: 'PENDING' | 'COMPLETED' | 'FAILED' | 'CANCELED' | 'REFUNDED'
+  status: 'PENDING' | 'COMPLETED' | 'FAILED' | 'CANCELLED' | 'REFUNDED'
   transactionId?: string
   phone?: string
   notes?: string
@@ -260,6 +260,14 @@ export interface SessionsResponse {
 export interface PaymentsResponse {
   payments: Payment[]
   pagination: PaginationMeta
+  summary: {
+    total: number
+    completed: number
+    pending: number
+    failed: number
+    cancelled: number
+    completedRevenue: number
+  }
 }
 
 /** Payload accepted by POST/PUT /admin/plans (organizationId comes from the JWT). */
@@ -312,6 +320,39 @@ export interface VoucherRedeemResponse {
   sessionToken: string
   plan: string
   endTime: string
+}
+
+export interface BrandingConfig {
+  id: string
+  organizationId: string
+  title: string
+  subtitle: string | null
+  logoUrl: string | null
+  primaryColor: string
+  termsUrl: string | null
+  supportPhone: string | null
+  supportEmail: string | null
+  isActive: boolean
+  createdAt: string
+  updatedAt: string
+}
+
+/** Org record shown in Settings; support fields fall back to /api/public/brand. */
+export interface OrganizationSettings {
+  id: string
+  name: string
+  email: string | null
+  phone: string | null
+  timezone: string
+}
+
+/** Server-side M-Pesa configuration status; secrets are never returned. */
+export interface MpesaStatus {
+  environment: 'sandbox' | 'production'
+  shortcode: string | null
+  callbackUrl: string | null
+  credentialsConfigured: boolean
+  passkeyConfigured: boolean
 }
 
 export interface PaymentRequest {

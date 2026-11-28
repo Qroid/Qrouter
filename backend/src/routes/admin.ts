@@ -375,7 +375,7 @@ router.get('/payments', async (req: AuthRequest, res: Response) => {
     const where: any = { organizationId: orgId };
     if (status) where.status = status as any;
 
-    const [payments, total] = await Promise.all([
+    const [payments, total, statusCounts, completedRevenue] = await Promise.all([
       prisma.payment.findMany({
         where,
         skip,
@@ -396,8 +396,25 @@ router.get('/payments', async (req: AuthRequest, res: Response) => {
           }
         }
       }),
-      prisma.payment.count({ where })
+      prisma.payment.count({ where }),
+      // Org-wide counts (not affected by the status filter) for the stat cards
+      prisma.payment.groupBy({
+        by: ['status'],
+        where: { organizationId: orgId },
+        _count: { _all: true }
+      }),
+      prisma.payment.aggregate({
+        where: { organizationId: orgId, status: 'COMPLETED' },
+        _sum: { amount: true }
+      })
     ]);
+
+    const counts: Record<string, number> = {};
+    let totalCount = 0;
+    for (const row of statusCounts) {
+      counts[row.status] = row._count._all;
+      totalCount += row._count._all;
+    }
 
     res.json({
       success: true,
@@ -408,6 +425,14 @@ router.get('/payments', async (req: AuthRequest, res: Response) => {
           limit: Number(limit),
           total,
           pages: Math.ceil(total / Number(limit))
+        },
+        summary: {
+          total: totalCount,
+          completed: counts.COMPLETED || 0,
+          pending: counts.PENDING || 0,
+          failed: counts.FAILED || 0,
+          cancelled: counts.CANCELLED || 0,
+          completedRevenue: completedRevenue._sum.amount || 0
         }
       }
     });
@@ -432,6 +457,138 @@ router.get('/router/status', async (req: AuthRequest, res: Response) => {
     });
   } catch (error) {
     res.status(500).json({ success: false, error: 'Failed to get router status' });
+  }
+});
+
+// ── Branding (portal + admin shell appearance) ──────────────
+
+router.get('/branding', async (req: AuthRequest, res: Response) => {
+  try {
+    const orgId = req.organizationId!;
+    const config = await prisma.captivePortalConfig.findUnique({
+      where: { organizationId: orgId }
+    });
+    if (!config) {
+      res.status(404).json({ success: false, error: 'Branding not configured' });
+      return;
+    }
+    res.json({ success: true, data: config });
+  } catch (error) {
+    res.status(500).json({ success: false, error: 'Failed to load branding' });
+  }
+});
+
+router.put('/branding', async (req: AuthRequest, res: Response) => {
+  try {
+    const orgId = req.organizationId!;
+    const { title, subtitle, logoUrl, primaryColor, termsUrl, supportPhone, supportEmail } = req.body;
+
+    if (primaryColor !== undefined && !/^#[0-9a-fA-F]{6}$/.test(String(primaryColor))) {
+      res.status(400).json({ success: false, error: 'primaryColor must be a #rrggbb hex color' });
+      return;
+    }
+    if (title !== undefined && !String(title).trim()) {
+      res.status(400).json({ success: false, error: 'title cannot be empty' });
+      return;
+    }
+
+    const data: Record<string, string | null> = {};
+    if (title !== undefined) data.title = String(title).trim().slice(0, 120);
+    if (subtitle !== undefined) data.subtitle = subtitle ? String(subtitle).trim().slice(0, 200) : null;
+    if (logoUrl !== undefined) data.logoUrl = logoUrl ? String(logoUrl).trim().slice(0, 500) : null;
+    if (primaryColor !== undefined) data.primaryColor = String(primaryColor).toLowerCase();
+    if (termsUrl !== undefined) data.termsUrl = termsUrl ? String(termsUrl).trim().slice(0, 500) : null;
+    if (supportPhone !== undefined) data.supportPhone = supportPhone ? String(supportPhone).trim().slice(0, 40) : null;
+    if (supportEmail !== undefined) data.supportEmail = supportEmail ? String(supportEmail).trim().slice(0, 120) : null;
+
+    const config = await prisma.captivePortalConfig.upsert({
+      where: { organizationId: orgId },
+      update: data,
+      create: { organizationId: orgId, ...data }
+    });
+
+    await auditService.recordFromRequest(req, 'branding.update', 'CaptivePortalConfig', config.id, data);
+    res.json({ success: true, data: config });
+  } catch (error) {
+    res.status(500).json({ success: false, error: 'Failed to save branding' });
+  }
+});
+
+// ── Organization settings (portal brand fallback: name/support) ──
+
+router.get('/organization', async (req: AuthRequest, res: Response) => {
+  try {
+    const org = await prisma.organization.findUnique({
+      where: { id: req.organizationId! },
+      select: { id: true, name: true, email: true, phone: true, timezone: true }
+    });
+    if (!org) {
+      res.status(404).json({ success: false, error: 'Organization not found' });
+      return;
+    }
+    res.json({ success: true, data: org });
+  } catch (error) {
+    res.status(500).json({ success: false, error: 'Failed to load organization settings' });
+  }
+});
+
+router.put('/organization', [
+  body('name').optional().trim().isLength({ min: 2, max: 120 }),
+  body('email').optional().trim().isEmail().isLength({ max: 120 }),
+  body('phone').optional().trim().isLength({ max: 40 })
+], async (req: AuthRequest, res: Response) => {
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      res.status(400).json({ success: false, error: errors.array()[0].msg });
+      return;
+    }
+
+    const orgId = req.organizationId!;
+    const { name, email, phone } = req.body;
+
+    const data: Record<string, string | null> = {};
+    if (name !== undefined) data.name = String(name).trim();
+    if (email !== undefined) data.email = email ? String(email).trim() : null;
+    if (phone !== undefined) data.phone = phone ? String(phone).trim() : null;
+
+    if (Object.keys(data).length === 0) {
+      res.status(400).json({ success: false, error: 'No fields to update' });
+      return;
+    }
+
+    const org = await prisma.organization.update({ where: { id: orgId }, data });
+
+    await auditService.recordFromRequest(req, 'organization.update', 'Organization', org.id, data);
+    res.json({
+      success: true,
+      data: { id: org.id, name: org.name, email: org.email, phone: org.phone, timezone: org.timezone }
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, error: 'Failed to save organization settings' });
+  }
+});
+
+// ── Integration status (read-only; secrets never leave the server) ──
+
+router.get('/integrations', async (_req: AuthRequest, res: Response) => {
+  try {
+    const isSet = (v?: string) => Boolean(v && v.trim());
+    res.json({
+      success: true,
+      data: {
+        mpesa: {
+          environment: process.env.MPESA_ENVIRONMENT === 'production' ? 'production' : 'sandbox',
+          shortcode: process.env.MPESA_SHORTCODE || null,
+          callbackUrl: process.env.MPESA_CALLBACK_URL || null,
+          credentialsConfigured:
+            isSet(process.env.MPESA_CONSUMER_KEY) && isSet(process.env.MPESA_CONSUMER_SECRET),
+          passkeyConfigured: isSet(process.env.MPESA_PASSKEY)
+        }
+      }
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, error: 'Failed to load integration status' });
   }
 });
 

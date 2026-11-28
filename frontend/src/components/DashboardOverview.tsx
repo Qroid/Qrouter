@@ -1,8 +1,8 @@
-import React from 'react'
-import { Users, DollarSign, Wifi, TrendingUp, Activity, Clock, ArrowUpRight, Zap } from 'lucide-react'
+import React, { useState, useEffect } from 'react'
 import { formatCurrency } from '../utils/formatters'
+import { adminAPI } from '../services/api'
 import { useNavigate } from 'react-router-dom'
-import type { DashboardStats } from '../types'
+import type { DashboardStats, Payment } from '../types'
 
 interface DashboardOverviewProps {
   stats: DashboardStats | null
@@ -11,14 +11,39 @@ interface DashboardOverviewProps {
 
 const DashboardOverview: React.FC<DashboardOverviewProps> = ({ stats, onRefresh }) => {
   const navigate = useNavigate()
+  const [recentPayments, setRecentPayments] = useState<Payment[]>([])
+  const [paymentsLoading, setPaymentsLoading] = useState(true)
+  const [paymentsError, setPaymentsError] = useState<string | null>(null)
+
+  const fetchRecentPayments = async () => {
+    try {
+      setPaymentsLoading(true)
+      setPaymentsError(null)
+      const response = await adminAPI.getPayments({ page: 1, limit: 5 })
+      if (response.success && response.data) {
+        setRecentPayments(response.data.payments)
+      } else {
+        setPaymentsError('Could not load recent payments')
+      }
+    } catch {
+      setPaymentsError('Could not load recent payments')
+    } finally {
+      setPaymentsLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    fetchRecentPayments()
+  }, [])
+
   if (!stats) {
     return (
       <div className="space-y-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {[...Array(4)].map((_, i) => (
-            <div key={i} className="card animate-pulse">
-              <div className="h-4 bg-gray-200 rounded w-1/2 mb-2"></div>
-              <div className="h-8 bg-gray-200 rounded w-3/4"></div>
+            <div key={i} className="card p-5 animate-pulse" aria-hidden="true">
+              <div className="h-4 bg-gray-200 rounded w-1/2 mb-3"></div>
+              <div className="h-7 bg-gray-200 rounded w-3/4"></div>
             </div>
           ))}
         </div>
@@ -30,227 +55,122 @@ const DashboardOverview: React.FC<DashboardOverviewProps> = ({ stats, onRefresh 
     {
       title: 'Total Users',
       value: stats.totalUsers.toLocaleString(),
-      icon: Users,
-      gradient: 'from-blue-500 to-cyan-500',
-      bgGradient: 'from-blue-50 to-cyan-50',
-      change: '+12%',
-      changeType: 'positive'
+      sub: `${stats.activeUsers.toLocaleString()} active`,
     },
     {
       title: 'Total Revenue',
       value: formatCurrency(stats.totalRevenue),
-      icon: DollarSign,
-      gradient: 'from-emerald-500 to-green-500',
-      bgGradient: 'from-emerald-50 to-green-50',
-      change: '+8%',
-      changeType: 'positive'
+      sub: 'All completed payments',
     },
     {
       title: 'Active Sessions',
-      value: stats.activeSessions.toString(),
-      icon: Wifi,
-      gradient: 'from-purple-500 to-pink-500',
-      bgGradient: 'from-purple-50 to-pink-50',
-      change: stats.activeSessions > 0 ? 'Live' : 'None',
-      changeType: stats.activeSessions > 0 ? 'positive' : 'neutral'
+      value: stats.activeSessions.toLocaleString(),
+      sub: `${stats.totalSessions.toLocaleString()} all-time`,
     },
     {
-      title: 'Today\'s Revenue',
+      title: "Today's Revenue",
       value: formatCurrency(stats.todayRevenue),
-      icon: TrendingUp,
-      gradient: 'from-orange-500 to-amber-500',
-      bgGradient: 'from-orange-50 to-amber-50',
-      change: 'Today',
-      changeType: 'neutral'
-    }
+      sub: 'Completed today',
+    },
+  ]
+
+  const quickActions = [
+    { label: 'Manage users', path: '/admin/users' },
+    { label: 'Create a plan', path: '/admin/plans' },
+    { label: 'View active sessions', path: '/admin/sessions' },
   ]
 
   return (
     <div className="space-y-4 sm:space-y-6">
       {/* Header */}
       <div className="mb-2">
-        <h1 className="text-3xl font-bold bg-gradient-to-r from-gray-900 via-indigo-900 to-purple-900 bg-clip-text text-transparent">Dashboard Overview</h1>
-        <p className="text-gray-600 mt-1">Monitor your WiFi billing system performance in real-time</p>
+        <h1 className="page-title">Dashboard Overview</h1>
+        <p className="page-sub">Monitor your WiFi billing system</p>
       </div>
 
       {/* Stats Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        {statCards.map((stat, index) => (
-          <div key={index} className={`bg-gradient-to-br ${stat.bgGradient} rounded-2xl border border-white/50 p-6 hover:shadow-xl hover:scale-105 transition-all duration-300 backdrop-blur-sm`}>
-            <div className="flex items-center justify-between mb-4">
-              <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${stat.gradient} flex items-center justify-center shadow-lg`}>
-                <stat.icon className="w-6 h-6 text-white" />
-              </div>
-              <div className={`text-xs font-semibold px-2 py-1 rounded-full ${
-                stat.changeType === 'positive' ? 'bg-emerald-100 text-emerald-700' : 
-                stat.changeType === 'negative' ? 'bg-red-100 text-red-700' : 'bg-gray-100 text-gray-700'
-              }`}>
-                {stat.change}
-              </div>
-            </div>
-            <div>
-              <p className="text-sm font-medium text-gray-600 mb-1">{stat.title}</p>
-              <p className="text-2xl font-bold text-gray-900">{stat.value}</p>
-            </div>
+        {statCards.map((stat) => (
+          <div key={stat.title} className="card p-5">
+            <p className="stat-label mb-1">{stat.title}</p>
+            <p className="stat-value">{stat.value}</p>
+            <p className="text-xs text-gray-500 mt-1">{stat.sub}</p>
           </div>
         ))}
       </div>
 
-      {/* Quick Actions */}
+      {/* Quick Actions + Recent Payments */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-        <div className="bg-white/70 backdrop-blur-sm rounded-2xl border border-white/50 shadow-xl p-6">
-          <div className="flex items-center mb-6">
-            <div className="w-8 h-8 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-lg flex items-center justify-center mr-3">
-              <Zap className="w-4 h-4 text-white" />
-            </div>
-            <h3 className="text-xl font-bold text-gray-900">Quick Actions</h3>
-          </div>
-          <div className="space-y-3">
-            <button 
-              onClick={() => navigate('/admin/users')}
-              className="w-full text-left p-4 rounded-2xl bg-gradient-to-r from-blue-50 to-cyan-50 border border-blue-100 hover:from-blue-100 hover:to-cyan-100 hover:shadow-lg hover:scale-[1.02] transition-all duration-300 group"
-            >
-              <div className="flex items-center">
-                <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-xl flex items-center justify-center mr-4 shadow-md group-hover:shadow-lg transition-shadow">
-                  <Users className="w-6 h-6 text-white" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="font-semibold text-gray-900">Manage Users</p>
-                  <p className="text-sm text-blue-600 hidden sm:block">View and manage customer accounts</p>
-                </div>
-                <ArrowUpRight className="w-5 h-5 text-blue-500 group-hover:text-blue-600 transition-colors" />
-              </div>
-            </button>
-            <button 
-              onClick={() => navigate('/admin/plans')}
-              className="w-full text-left p-4 rounded-2xl bg-gradient-to-r from-emerald-50 to-green-50 border border-emerald-100 hover:from-emerald-100 hover:to-green-100 hover:shadow-lg hover:scale-[1.02] transition-all duration-300 group"
-            >
-              <div className="flex items-center">
-                <div className="w-12 h-12 bg-gradient-to-br from-emerald-500 to-green-500 rounded-xl flex items-center justify-center mr-4 shadow-md group-hover:shadow-lg transition-shadow">
-                  <DollarSign className="w-6 h-6 text-white" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="font-semibold text-gray-900">Create New Plan</p>
-                  <p className="text-sm text-emerald-600 hidden sm:block">Add new internet packages</p>
-                </div>
-                <ArrowUpRight className="w-5 h-5 text-emerald-500 group-hover:text-emerald-600 transition-colors" />
-              </div>
-            </button>
-            <button 
-              onClick={() => navigate('/admin/sessions')}
-              className="w-full text-left p-4 rounded-2xl bg-gradient-to-r from-purple-50 to-pink-50 border border-purple-100 hover:from-purple-100 hover:to-pink-100 hover:shadow-lg hover:scale-[1.02] transition-all duration-300 group"
-            >
-              <div className="flex items-center">
-                <div className="w-12 h-12 bg-gradient-to-br from-purple-500 to-pink-500 rounded-xl flex items-center justify-center mr-4 shadow-md group-hover:shadow-lg transition-shadow">
-                  <Activity className="w-6 h-6 text-white" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="font-semibold text-gray-900">View Active Sessions</p>
-                  <p className="text-sm text-purple-600 hidden sm:block">Monitor current connections</p>
-                </div>
-                <ArrowUpRight className="w-5 h-5 text-purple-500 group-hover:text-purple-600 transition-colors" />
-              </div>
-            </button>
+        <div className="card p-6">
+          <h3 className="text-base font-semibold text-gray-900 mb-4">Quick Actions</h3>
+          <div className="space-y-2">
+            {quickActions.map((action) => (
+              <button
+                key={action.path}
+                onClick={() => navigate(action.path)}
+                className="w-full text-left px-4 py-3 border border-gray-200 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+              >
+                {action.label}
+              </button>
+            ))}
           </div>
         </div>
 
-        <div className="bg-white/70 backdrop-blur-sm rounded-2xl border border-white/50 shadow-xl p-6">
-          <div className="flex items-center justify-between mb-6">
-            <div className="flex items-center">
-              <div className="w-8 h-8 bg-gradient-to-br from-emerald-500 to-green-600 rounded-lg flex items-center justify-center mr-3">
-                <Activity className="w-4 h-4 text-white" />
-              </div>
-              <h3 className="text-xl font-bold text-gray-900">System Status</h3>
-            </div>
-            <button 
-              onClick={onRefresh}
-              className="px-3 py-1.5 text-sm font-medium text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 rounded-lg transition-colors"
-            >
-              Refresh
+        <div className="card p-6">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-base font-semibold text-gray-900">Recent Payments</h3>
+            <button onClick={() => navigate('/admin/payments')} className="btn-ghost btn-sm">
+              View all
             </button>
           </div>
-          <div className="space-y-3">
-            <div className="flex items-center justify-between p-4 bg-gradient-to-r from-emerald-50 to-green-50 rounded-xl border border-emerald-100">
-              <div className="flex items-center min-w-0 flex-1">
-                <div className="w-3 h-3 bg-gradient-to-r from-emerald-400 to-green-500 rounded-full mr-3 animate-pulse shadow-sm"></div>
-                <span className="text-sm font-semibold text-gray-900">API Server</span>
-              </div>
-              <span className="text-sm text-emerald-700 font-bold bg-emerald-100 px-2 py-1 rounded-full">Online</span>
+
+          {paymentsLoading ? (
+            <div className="space-y-3" aria-hidden="true">
+              {[...Array(3)].map((_, i) => (
+                <div key={i} className="h-12 bg-gray-100 rounded animate-pulse"></div>
+              ))}
             </div>
-            <div className="flex items-center justify-between p-4 bg-gradient-to-r from-emerald-50 to-green-50 rounded-xl border border-emerald-100">
-              <div className="flex items-center min-w-0 flex-1">
-                <div className="w-3 h-3 bg-gradient-to-r from-emerald-400 to-green-500 rounded-full mr-3 animate-pulse shadow-sm"></div>
-                <span className="text-sm font-semibold text-gray-900">Database</span>
-              </div>
-              <span className="text-sm text-emerald-700 font-bold bg-emerald-100 px-2 py-1 rounded-full">Connected</span>
+          ) : paymentsError ? (
+            <div className="text-sm">
+              <p className="text-gray-600 mb-3">{paymentsError}</p>
+              <button onClick={fetchRecentPayments} className="btn-secondary btn-sm">
+                Retry
+              </button>
             </div>
-            <div className="flex items-center justify-between p-4 bg-gradient-to-r from-emerald-50 to-green-50 rounded-xl border border-emerald-100">
-              <div className="flex items-center min-w-0 flex-1">
-                <div className="w-3 h-3 bg-gradient-to-r from-emerald-400 to-green-500 rounded-full mr-3 animate-pulse shadow-sm"></div>
-                <span className="text-sm font-semibold text-gray-900">M-Pesa Integration</span>
-              </div>
-              <span className="text-sm text-emerald-700 font-bold bg-emerald-100 px-2 py-1 rounded-full">Active (Dev)</span>
-            </div>
-            <div className="flex items-center justify-between p-4 bg-gradient-to-r from-amber-50 to-yellow-50 rounded-xl border border-amber-100">
-              <div className="flex items-center min-w-0 flex-1">
-                <div className="w-3 h-3 bg-gradient-to-r from-amber-400 to-yellow-500 rounded-full mr-3 animate-pulse shadow-sm"></div>
-                <span className="text-sm font-semibold text-gray-900">Router Connection</span>
-              </div>
-              <span className="text-sm text-amber-700 font-bold bg-amber-100 px-2 py-1 rounded-full">Checking...</span>
-            </div>
-          </div>
+          ) : recentPayments.length === 0 ? (
+            <p className="text-sm text-gray-500">No payments yet.</p>
+          ) : (
+            <ul className="divide-y divide-gray-100">
+              {recentPayments.map((payment) => (
+                <li key={payment.id} className="py-3 flex items-center justify-between gap-4">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-gray-900 truncate">
+                      {payment.user?.firstName
+                        ? `${payment.user.firstName}${payment.user.lastName ? ` ${payment.user.lastName}` : ''}`
+                        : payment.phone || payment.mpesaReceiptNumber || 'Customer'}
+                    </p>
+                    <p className="text-xs text-gray-500">
+                      {payment.plan?.name || 'Payment'} · {new Date(payment.createdAt).toLocaleString()}
+                    </p>
+                  </div>
+                  <div className="text-right flex-shrink-0">
+                    <p className="text-sm font-medium text-gray-900">{formatCurrency(payment.amount)}</p>
+                    <p className="text-xs text-gray-500">{payment.status.toLowerCase()}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </div>
 
-      {/* Recent Activity */}
-      <div className="bg-white/70 backdrop-blur-sm rounded-2xl border border-white/50 shadow-xl p-6">
-        <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center">
-            <div className="w-8 h-8 bg-gradient-to-br from-violet-500 to-purple-600 rounded-lg flex items-center justify-center mr-3">
-              <Clock className="w-4 h-4 text-white" />
-            </div>
-            <h3 className="text-xl font-bold text-gray-900">Recent Activity</h3>
-          </div>
-          <button 
-            onClick={() => navigate('/admin/payments')}
-            className="px-3 py-1.5 text-sm font-medium text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 rounded-lg transition-colors"
-          >
-            View All
+      {onRefresh && (
+        <div className="flex justify-end">
+          <button onClick={onRefresh} className="btn-secondary btn-sm">
+            Refresh data
           </button>
         </div>
-        <div className="space-y-3">
-          <div className="flex items-center p-4 bg-gradient-to-r from-emerald-50 via-green-50 to-transparent rounded-2xl border border-emerald-100 hover:shadow-md transition-shadow">
-            <div className="w-10 h-10 bg-gradient-to-br from-emerald-400 to-green-500 rounded-xl flex items-center justify-center mr-4 shadow-sm">
-              <Users className="w-5 h-5 text-white" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-gray-900">New user registered</p>
-              <p className="text-xs text-emerald-600 font-medium">+254712345678 • 2 minutes ago</p>
-            </div>
-            <ArrowUpRight className="w-5 h-5 text-emerald-500" />
-          </div>
-          <div className="flex items-center p-4 bg-gradient-to-r from-blue-50 via-cyan-50 to-transparent rounded-2xl border border-blue-100 hover:shadow-md transition-shadow">
-            <div className="w-10 h-10 bg-gradient-to-br from-blue-400 to-cyan-500 rounded-xl flex items-center justify-center mr-4 shadow-sm">
-              <DollarSign className="w-5 h-5 text-white" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-gray-900">Payment completed</p>
-              <p className="text-xs text-blue-600 font-medium">KES 100 • Premium 24 Hours • 5 minutes ago</p>
-            </div>
-            <ArrowUpRight className="w-5 h-5 text-blue-500" />
-          </div>
-          <div className="flex items-center p-4 bg-gradient-to-r from-purple-50 via-pink-50 to-transparent rounded-2xl border border-purple-100 hover:shadow-md transition-shadow">
-            <div className="w-10 h-10 bg-gradient-to-br from-purple-400 to-pink-500 rounded-xl flex items-center justify-center mr-4 shadow-sm">
-              <Wifi className="w-5 h-5 text-white" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-gray-900">Session started</p>
-              <p className="text-xs text-purple-600 font-medium">User connected to WiFi • 8 minutes ago</p>
-            </div>
-            <ArrowUpRight className="w-5 h-5 text-purple-500" />
-          </div>
-        </div>
-      </div>
+      )}
     </div>
   )
 }

@@ -23,31 +23,26 @@ const TABS: Array<{ id: Tab; label: string; icon: React.ElementType }> = [
 const invoiceStatusClass = (status: string): string => {
   switch (status) {
     case 'PAID':
-      return 'bg-emerald-100 text-emerald-700'
+      return 'text-emerald-700'
     case 'OPEN':
-      return 'bg-amber-100 text-amber-700'
+      return 'text-amber-700'
     case 'OVERDUE':
-      return 'bg-red-100 text-red-700'
-    case 'VOID':
-      return 'bg-gray-200 text-gray-600'
+      return 'text-red-700'
     default:
-      return 'bg-gray-100 text-gray-600'
+      return 'text-gray-500'
   }
 }
 
 const subscriptionStatusClass = (status: string): string => {
   switch (status) {
     case 'ACTIVE':
-      return 'bg-emerald-100 text-emerald-700'
+      return 'text-emerald-700'
     case 'TRIAL':
-      return 'bg-indigo-100 text-indigo-700'
+      return 'text-gray-600'
     case 'PAST_DUE':
-      return 'bg-red-100 text-red-700'
-    case 'CANCELLED':
-    case 'EXPIRED':
-      return 'bg-gray-200 text-gray-600'
+      return 'text-red-700'
     default:
-      return 'bg-gray-100 text-gray-600'
+      return 'text-gray-500'
   }
 }
 
@@ -222,34 +217,34 @@ const BillingManagement: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-2">
         <div>
-          <h1 className="text-3xl font-bold bg-gradient-to-r from-gray-900 via-indigo-900 to-purple-900 bg-clip-text text-transparent">
+          <h1 className="page-title">
             Billing
           </h1>
-          <p className="text-gray-600 mt-1">Invoices, recurring subscriptions and customer wallets</p>
+          <p className="page-sub">Invoices, recurring subscriptions and customer wallets</p>
         </div>
         <button
           onClick={() => {
             fetchInvoices()
             fetchSubscriptions()
           }}
-          className="inline-flex items-center px-4 py-2.5 bg-white border border-gray-200 text-gray-700 text-sm font-semibold rounded-xl hover:bg-gray-50 transition-colors"
+          className="btn-secondary"
         >
-          <RefreshCw className="w-4 h-4 mr-2" />
+          <RefreshCw className="w-4 h-4" />
           Refresh
         </button>
       </div>
 
       {/* Tabs */}
-      <div className="bg-white/70 backdrop-blur-sm rounded-2xl border border-white/50 shadow-xl p-2 flex gap-2">
+      <div className="card p-2 flex gap-2">
         {TABS.map((tab) => {
           const isActive = activeTab === tab.id
           return (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center px-4 py-2.5 text-sm font-semibold rounded-xl transition-all duration-200 ${
+              className={`flex items-center px-4 py-2.5 text-sm font-semibold rounded-lg transition-colors ${
                 isActive
-                  ? 'bg-gradient-to-r from-indigo-500 to-purple-600 text-white shadow-lg'
+                  ? 'bg-brand-600 text-white'
                   : 'text-gray-600 hover:bg-gray-50'
               }`}
             >
@@ -262,7 +257,7 @@ const BillingManagement: React.FC = () => {
 
       {/* Invoices */}
       {activeTab === 'invoices' && (
-        <div className="bg-white/70 backdrop-blur-sm rounded-2xl border border-white/50 shadow-xl overflow-hidden">
+        <div className="card overflow-hidden">
           <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
             <h2 className="text-lg font-bold text-gray-900">Invoices</h2>
             <span className="text-sm text-gray-500">{invoicePagination.total} total</span>
@@ -276,36 +271,36 @@ const BillingManagement: React.FC = () => {
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-gray-100">
-                <thead className="bg-gray-50/80">
+              <table className="tbl">
+                <thead>
                   <tr>
-                    <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Invoice</th>
-                    <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Customer</th>
-                    <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Total</th>
-                    <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Paid</th>
-                    <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Due</th>
-                    <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Status</th>
-                    <th className="px-6 py-3 text-right text-xs font-semibold text-gray-500 uppercase">Action</th>
+                    <th>Invoice</th>
+                    <th>Customer</th>
+                    <th>Total</th>
+                    <th>Paid</th>
+                    <th>Due</th>
+                    <th>Status</th>
+                    <th className="text-right">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100">
+                <tbody>
                   {invoices.map((invoice) => (
-                    <tr key={invoice.id} className="hover:bg-gray-50/60">
-                      <td className="px-6 py-4 text-sm font-medium text-gray-900">{invoice.number}</td>
-                      <td className="px-6 py-4 text-sm text-gray-600">{customerLabel(invoice.user)}</td>
-                      <td className="px-6 py-4 text-sm text-gray-900">{formatCurrency(invoice.total)}</td>
-                      <td className="px-6 py-4 text-sm text-gray-600">{formatCurrency(invoice.amountPaid)}</td>
-                      <td className="px-6 py-4 text-sm text-gray-600">{formatDate(invoice.dueAt)}</td>
-                      <td className="px-6 py-4">
-                        <span className={`inline-flex px-2.5 py-0.5 text-xs font-medium rounded-full ${invoiceStatusClass(invoice.status)}`}>
+                    <tr key={invoice.id}>
+                      <td className="font-medium text-gray-900">{invoice.number}</td>
+                      <td>{customerLabel(invoice.user)}</td>
+                      <td>{formatCurrency(invoice.total)}</td>
+                      <td>{formatCurrency(invoice.amountPaid)}</td>
+                      <td>{formatDate(invoice.dueAt)}</td>
+                      <td>
+                        <span className={`text-sm font-medium ${invoiceStatusClass(invoice.status)}`}>
                           {invoice.status}
                         </span>
                       </td>
-                      <td className="px-6 py-4 text-right">
+                      <td className="text-right">
                         {invoice.status !== 'PAID' && (
                           <button
                             onClick={() => handlePayInvoice(invoice)}
-                            className="px-3 py-1.5 text-xs font-semibold text-white bg-gradient-to-r from-emerald-500 to-green-600 rounded-lg hover:from-emerald-600 hover:to-green-700"
+                            className="btn btn-sm bg-emerald-600 text-white hover:bg-emerald-700"
                           >
                             Mark paid
                           </button>
@@ -323,7 +318,7 @@ const BillingManagement: React.FC = () => {
               <button
                 onClick={() => setInvoicePage((page) => Math.max(1, page - 1))}
                 disabled={invoicePage <= 1}
-                className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-200 rounded-lg disabled:opacity-50"
+                className="btn-secondary"
               >
                 Previous
               </button>
@@ -333,7 +328,7 @@ const BillingManagement: React.FC = () => {
               <button
                 onClick={() => setInvoicePage((page) => Math.min(invoicePagination.pages, page + 1))}
                 disabled={invoicePage >= invoicePagination.pages}
-                className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-200 rounded-lg disabled:opacity-50"
+                className="btn-secondary"
               >
                 Next
               </button>
@@ -345,9 +340,9 @@ const BillingManagement: React.FC = () => {
       {/* Subscriptions */}
       {activeTab === 'subscriptions' && (
         <div className="space-y-6">
-          <div className="bg-white/70 backdrop-blur-sm rounded-2xl border border-white/50 shadow-xl p-6">
+          <div className="card p-6">
             <h2 className="text-lg font-bold text-gray-900 mb-4 flex items-center">
-              <Plus className="w-4 h-4 mr-2 text-indigo-600" />
+              <Plus className="w-4 h-4 mr-2 text-brand-600" />
               New subscription
             </h2>
 
@@ -355,7 +350,7 @@ const BillingManagement: React.FC = () => {
               <select
                 value={newSubscription.userId}
                 onChange={(e) => setNewSubscription({ ...newSubscription, userId: e.target.value })}
-                className="px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500"
+                className="select"
               >
                 <option value="">Select customer…</option>
                 {users.map((user) => (
@@ -368,7 +363,7 @@ const BillingManagement: React.FC = () => {
               <select
                 value={newSubscription.planId}
                 onChange={(e) => setNewSubscription({ ...newSubscription, planId: e.target.value })}
-                className="px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500"
+                className="select"
               >
                 <option value="">Select plan…</option>
                 {plans.map((plan) => (
@@ -383,7 +378,7 @@ const BillingManagement: React.FC = () => {
                 onChange={(e) =>
                   setNewSubscription({ ...newSubscription, billingCycle: e.target.value as BillingCycle })
                 }
-                className="px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500"
+                className="select"
               >
                 <option value="MONTHLY">Monthly</option>
                 <option value="QUARTERLY">Quarterly</option>
@@ -393,14 +388,14 @@ const BillingManagement: React.FC = () => {
               <button
                 type="submit"
                 disabled={submitting}
-                className="px-6 py-2.5 bg-gradient-to-r from-indigo-600 to-purple-600 text-white text-sm font-semibold rounded-xl hover:from-indigo-700 hover:to-purple-700 disabled:opacity-50"
+                className="btn-primary"
               >
                 Create
               </button>
             </form>
           </div>
 
-          <div className="bg-white/70 backdrop-blur-sm rounded-2xl border border-white/50 shadow-xl overflow-hidden">
+          <div className="card overflow-hidden">
             <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
               <h2 className="text-lg font-bold text-gray-900">Active subscriptions</h2>
               <span className="text-sm text-gray-500">{subscriptionPagination.total} total</span>
@@ -410,41 +405,41 @@ const BillingManagement: React.FC = () => {
               <div className="p-8 text-center text-gray-500">No subscriptions yet.</div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-gray-100">
-                  <thead className="bg-gray-50/80">
+                <table className="tbl">
+                  <thead>
                     <tr>
-                      <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Customer</th>
-                      <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Plan</th>
-                      <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Cycle</th>
-                      <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Period ends</th>
-                      <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Status</th>
-                      <th className="px-6 py-3 text-right text-xs font-semibold text-gray-500 uppercase">Action</th>
+                      <th>Customer</th>
+                      <th>Plan</th>
+                      <th>Cycle</th>
+                      <th>Period ends</th>
+                      <th>Status</th>
+                      <th className="text-right">Action</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-100">
+                  <tbody>
                     {subscriptions.map((subscription) => (
-                      <tr key={subscription.id} className="hover:bg-gray-50/60">
-                        <td className="px-6 py-4 text-sm text-gray-600">{customerLabel(subscription.user)}</td>
-                        <td className="px-6 py-4 text-sm text-gray-900">
+                      <tr key={subscription.id}>
+                        <td>{customerLabel(subscription.user)}</td>
+                        <td>
                           {subscription.plan?.name ?? '—'}
                           {subscription.plan && (
                             <span className="text-gray-500"> · {formatCurrency(subscription.plan.price)}</span>
                           )}
                         </td>
-                        <td className="px-6 py-4 text-sm text-gray-600 capitalize">
+                        <td className="capitalize">
                           {subscription.billingCycle.toLowerCase()}
                         </td>
-                        <td className="px-6 py-4 text-sm text-gray-600">{formatDate(subscription.currentPeriodEnd)}</td>
-                        <td className="px-6 py-4">
-                          <span className={`inline-flex px-2.5 py-0.5 text-xs font-medium rounded-full ${subscriptionStatusClass(subscription.status)}`}>
+                        <td>{formatDate(subscription.currentPeriodEnd)}</td>
+                        <td>
+                          <span className={`text-sm font-medium ${subscriptionStatusClass(subscription.status)}`}>
                             {subscription.status.replace('_', ' ')}
                           </span>
                         </td>
-                        <td className="px-6 py-4 text-right">
+                        <td className="text-right">
                           {subscription.status !== 'CANCELLED' && (
                             <button
                               onClick={() => handleCancelSubscription(subscription)}
-                              className="px-3 py-1.5 text-xs font-semibold text-red-600 bg-red-50 rounded-lg hover:bg-red-100"
+                              className="btn btn-sm bg-red-50 text-red-600 hover:bg-red-100"
                             >
                               Cancel
                             </button>
@@ -462,9 +457,9 @@ const BillingManagement: React.FC = () => {
 
       {/* Wallets */}
       {activeTab === 'wallets' && (
-        <div className="bg-white/70 backdrop-blur-sm rounded-2xl border border-white/50 shadow-xl p-6">
+        <div className="card p-6">
           <h2 className="text-lg font-bold text-gray-900 mb-1 flex items-center">
-            <WalletIcon className="w-4 h-4 mr-2 text-indigo-600" />
+            <WalletIcon className="w-4 h-4 mr-2 text-brand-600" />
             Top up a customer wallet
           </h2>
           <p className="text-sm text-gray-500 mb-6">
@@ -475,7 +470,7 @@ const BillingManagement: React.FC = () => {
             <select
               value={topUp.userId}
               onChange={(e) => setTopUp({ ...topUp, userId: e.target.value })}
-              className="px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500"
+              className="select"
             >
               <option value="">Select customer…</option>
               {users.map((user) => (
@@ -492,7 +487,7 @@ const BillingManagement: React.FC = () => {
               value={topUp.amount}
               onChange={(e) => setTopUp({ ...topUp, amount: e.target.value })}
               placeholder="Amount (KES)"
-              className="px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500"
+              className="input"
             />
 
             <input
@@ -500,13 +495,13 @@ const BillingManagement: React.FC = () => {
               value={topUp.description}
               onChange={(e) => setTopUp({ ...topUp, description: e.target.value })}
               placeholder="Description (optional)"
-              className="px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500"
+              className="input"
             />
 
             <button
               type="submit"
               disabled={submitting}
-              className="px-6 py-2.5 bg-gradient-to-r from-emerald-500 to-green-600 text-white text-sm font-semibold rounded-xl hover:from-emerald-600 hover:to-green-700 disabled:opacity-50"
+              className="btn bg-emerald-600 text-white hover:bg-emerald-700"
             >
               Credit wallet
             </button>

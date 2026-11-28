@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { Power, Clock, User, Activity } from 'lucide-react'
+import { Power } from 'lucide-react'
 import { adminAPI } from '../services/api'
 import { formatCurrency } from '../utils/formatters'
 import toast from 'react-hot-toast'
@@ -62,30 +62,29 @@ const SessionsManagement: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Sessions</h1>
-          <p className="text-gray-600 mt-1">Monitor and manage active user sessions</p>
+          <h1 className="page-title">Sessions</h1>
+          <p className="page-sub">Monitor and manage active user sessions</p>
         </div>
         <button 
           onClick={fetchSessions}
-          className="inline-flex items-center px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors shadow-sm"
+          className="btn-primary"
         >
-          <Activity className="w-4 h-4 mr-2" />
           Refresh
         </button>
       </div>
 
       {/* Filters */}
-      <div className="bg-white rounded-lg border border-gray-200 p-4 sm:p-6">
+      <div className="card p-4 sm:p-6">
         <div className="flex flex-col sm:flex-row gap-4">
           <div className="w-full sm:w-64">
-            <label className="block text-sm font-medium text-gray-700 mb-2">Filter by Status</label>
+            <label className="label">Filter by Status</label>
             <select
               value={statusFilter}
               onChange={(e) => {
                 setStatusFilter(e.target.value)
                 setCurrentPage(1)
               }}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              className="select"
             >
               <option value="all">All Sessions</option>
               <option value="ACTIVE">Active</option>
@@ -97,7 +96,7 @@ const SessionsManagement: React.FC = () => {
       </div>
 
       {/* Sessions Table */}
-      <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+      <div className="card overflow-hidden">
         <div className="px-4 sm:px-6 py-4 border-b border-gray-200">
           <h3 className="text-lg font-semibold text-gray-900">Active Sessions</h3>
         </div>
@@ -111,39 +110,34 @@ const SessionsManagement: React.FC = () => {
           <>
             {/* Desktop Table */}
             <div className="hidden lg:block overflow-x-auto">
-              <table className="w-full">
-                <thead className="bg-gray-50">
+              <table className="tbl">
+                <thead>
                   <tr>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">User</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Plan</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Duration</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Data Used</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                    <th>User</th>
+                    <th>Plan</th>
+                    <th>Status</th>
+                    <th>Duration</th>
+                    <th>Data Used</th>
+                    <th>Actions</th>
                   </tr>
                 </thead>
-                <tbody className="bg-white divide-y divide-gray-200">
+                <tbody>
                   {sessions.map((session) => (
-                    <tr key={session.id} className="hover:bg-gray-50 transition-colors">
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="flex items-center">
-                          <div className="w-12 h-12 bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 rounded-xl flex items-center justify-center mr-4 shadow-lg">
-                            <User className="w-6 h-6 text-white" />
+                    <tr key={session.id}>
+                      <td>
+                        <div>
+                          <div className="text-sm font-medium text-gray-900">
+                            {session.user?.firstName && session.user?.lastName 
+                              ? `${session.user.firstName} ${session.user.lastName}`
+                              : session.user?.phone || 'Unknown User'
+                            }
                           </div>
-                          <div>
-                            <div className="text-sm font-medium text-gray-900">
-                              {session.user?.firstName && session.user?.lastName 
-                                ? `${session.user.firstName} ${session.user.lastName}`
-                                : session.user?.phone || 'Unknown User'
-                              }
-                            </div>
-                            <div className="text-sm text-gray-500">
-                              {session.ipAddress || 'No IP'}
-                            </div>
+                          <div className="text-sm text-gray-500">
+                            {session.ipAddress || 'No IP'}
                           </div>
                         </div>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
+                      <td>
                         <div className="text-sm font-medium text-gray-900">
                           {session.plan?.name || 'Unknown Plan'}
                         </div>
@@ -151,30 +145,29 @@ const SessionsManagement: React.FC = () => {
                           {session.plan?.price ? formatCurrency(session.plan.price) : 'N/A'}
                         </div>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <span className={`inline-flex items-center px-3 py-1.5 text-xs font-bold rounded-full border ${
-                          session.status === 'ACTIVE' ? 'bg-gradient-to-r from-emerald-100 to-green-100 text-emerald-800 border-emerald-200' :
-                          session.status === 'EXPIRED' ? 'bg-gradient-to-r from-amber-100 to-yellow-100 text-amber-800 border-amber-200' :
-                          'bg-gradient-to-r from-red-100 to-pink-100 text-red-800 border-red-200'
+                      <td>
+                        <span className={`text-sm font-medium ${
+                          session.status === 'ACTIVE' ? 'text-emerald-700' :
+                          session.status === 'EXPIRED' ? 'text-amber-700' :
+                          'text-red-700'
                         }`}>
                           {session.status}
                         </span>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="flex items-center text-sm text-gray-900">
-                          <Clock className="w-4 h-4 mr-2 text-gray-400" />
+                      <td>
+                        <div className="text-sm text-gray-900">
                           {formatDuration(session.startTime, session.endTime)}
                         </div>
                         <div className="text-sm text-gray-500">
                           Started: {new Date(session.startTime).toLocaleTimeString()}
                         </div>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
+                      <td>
                         <div className="text-sm text-gray-900">
                           {session.dataUsed ? `${(Number(session.dataUsed) / (1024 * 1024)).toFixed(2)} MB` : '0 MB'}
                         </div>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
+                      <td>
                         {session.status === 'ACTIVE' && (
                           <button
                             onClick={() => handleTerminateSession(session.id)}
@@ -197,9 +190,6 @@ const SessionsManagement: React.FC = () => {
                 <div key={session.id} className="p-4 hover:bg-gray-50 transition-colors">
                   <div className="flex items-start justify-between mb-3">
                     <div className="flex items-center flex-1">
-                      <div className="w-14 h-14 bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 rounded-2xl flex items-center justify-center mr-4 shadow-lg">
-                        <User className="w-7 h-7 text-white" />
-                      </div>
                       <div className="flex-1 min-w-0">
                         <div className="text-sm font-medium text-gray-900 truncate">
                           {session.user?.firstName && session.user?.lastName 
@@ -212,10 +202,10 @@ const SessionsManagement: React.FC = () => {
                         </div>
                       </div>
                     </div>
-                    <span className={`inline-flex items-center px-3 py-1.5 text-xs font-bold rounded-full border ${
-                      session.status === 'ACTIVE' ? 'bg-gradient-to-r from-emerald-100 to-green-100 text-emerald-800 border-emerald-200' :
-                      session.status === 'EXPIRED' ? 'bg-gradient-to-r from-amber-100 to-yellow-100 text-amber-800 border-amber-200' :
-                      'bg-gradient-to-r from-red-100 to-pink-100 text-red-800 border-red-200'
+                    <span className={`text-sm font-medium ${
+                      session.status === 'ACTIVE' ? 'text-emerald-700' :
+                      session.status === 'EXPIRED' ? 'text-amber-700' :
+                      'text-red-700'
                     }`}>
                       {session.status}
                     </span>
@@ -268,14 +258,14 @@ const SessionsManagement: React.FC = () => {
               <button
                 onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
                 disabled={currentPage === 1}
-                className="px-3 py-2 border border-gray-300 rounded-md text-sm disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
+                className="btn-secondary"
               >
                 Previous
               </button>
               <button
                 onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
                 disabled={currentPage === totalPages}
-                className="px-3 py-2 border border-gray-300 rounded-md text-sm disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
+                className="btn-secondary"
               >
                 Next
               </button>
