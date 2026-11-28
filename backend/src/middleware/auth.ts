@@ -16,47 +16,58 @@ export interface AuthRequest extends Request {
 }
 
 /**
- * Resolve tenant organization from request.
- * Supports: X-Organization-ID header, X-Tenant header, or subdomain.
- * Falls back to a default organization for backward compatibility.
+ * Resolve tenant organization from request. Never leaks cross-tenant data.
+ * - X-Organization-ID / X-Tenant header, but only if it names an existing, active org.
+ * - subdomain (port stripped), only if it names an existing, active org slug.
+ * - authenticated routes re-scope to user.organizationId in authenticateToken.
+ * - public org-scoped routes must require a resolvable org.
+ * An unresolved tenant is set to '' (not undefined) so `organizationId` filters match nothing
+ * rather than being dropped by Prisma. No production 400: public + webhook + login routes
+ * must not be blocked before they can resolve org from data / verified credentials.
  */
 export const resolveTenant = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
-    // 1. Check X-Organization-ID header
-    let orgId = req.headers['x-organization-id'] as string ||
-                req.headers['x-tenant'] as string;
+    let orgId: string | undefined = (req.headers['x-organization-id'] as string) || (req.headers['x-tenant'] as string);
+    orgId = orgId?.trim() || undefined;
 
-    // 2. Check subdomain (e.g., qrouter.example.com)
+    // Trust header-provided org only if it names an existing, active organization.
+    if (orgId) {
+      const org = await prisma.organization.findUnique({
+        where: { id: orgId },
+        select: { id: true, isActive: true }
+      });
+      if (!org || !org.isActive) {
+        orgId = undefined;
+      }
+    }
+
+    // Subdomain (e.g. qrouter.example.com); strip port; ignore reserved names.
     if (!orgId) {
-      const host = req.headers.host || '';
-      const subdomain = host.split('.')[0];
-      if (subdomain && subdomain !== 'www' && subdomain !== 'localhost') {
+      const hostname = (req.headers.host || '').split(':')[0];
+      const subdomain = hostname.split('.')[0];
+      if (subdomain && subdomain !== 'www' && subdomain !== 'localhost' && subdomain !== 'api' && subdomain !== 'app') {
         const org = await prisma.organization.findUnique({
           where: { slug: subdomain },
-          select: { id: true }
+          select: { id: true, isActive: true }
         });
-        if (org) {
+        if (org && org.isActive) {
           orgId = org.id;
         }
       }
     }
 
-    // 3. Fallback: find first active organization (dev mode only)
-    if (!orgId) {
-      if (process.env.NODE_ENV === 'development') {
-        const defaultOrg = await prisma.organization.findFirst({
-          where: { isActive: true },
-          select: { id: true }
-        });
-        if (defaultOrg) {
-          orgId = defaultOrg.id;
-        }
-      } else {
-        return res.status(400).json({ error: 'Organization not specified. Use X-Organization-ID header.' });
+    // Fallback: first active organization (dev mode only).
+    if (!orgId && process.env.NODE_ENV === 'development') {
+      const defaultOrg = await prisma.organization.findFirst({
+        where: { isActive: true },
+        select: { id: true }
+      });
+      if (defaultOrg) {
+        orgId = defaultOrg.id;
       }
     }
 
-    req.organizationId = orgId;
+    req.organizationId = orgId ?? '';
     next();
   } catch (error) {
     console.error('Tenant resolution error:', error);

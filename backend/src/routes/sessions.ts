@@ -16,11 +16,11 @@ router.get('/', authenticateToken, async (req: AuthRequest, res) => {
   }
 });
 
-// Get session by token
-router.get('/token/:token', async (req, res) => {
+// Get session by token (authenticated; scoped to caller's organization; no secrets returned)
+router.get('/token/:token', authenticateToken, async (req: AuthRequest, res) => {
   try {
     const { token } = req.params;
-    const session = await sessionService.getActiveSession(token);
+    const session = await sessionService.getActiveSession(token, req.organizationId);
 
     if (!session) {
       return res.status(404).json({ success: false, error: 'Session not found or expired' });

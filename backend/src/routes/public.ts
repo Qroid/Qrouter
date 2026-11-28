@@ -1,12 +1,13 @@
 import express, { Request, Response } from 'express';
 import { PrismaClient } from '@prisma/client';
-import bcrypt from 'bcryptjs';
+// note: customer login does not verify passwords here; see hardening backlog
 import jwt from 'jsonwebtoken';
 import { body, validationResult } from 'express-validator';
 import mpesaService from '../services/mpesaService';
 import sessionService from '../services/sessionService';
 import smsService from '../services/smsService';
-import { AuthRequest, scopeToOrganization } from '../middleware/auth';
+import { randomBytes } from 'crypto';
+import { AuthRequest } from '../middleware/auth';
 
 const router = express.Router();
 const prisma = new PrismaClient();
@@ -118,7 +119,7 @@ router.post('/voucher/redeem', [
     // Create the session (provisions access on the NAS). If this fails,
     // release the voucher so the customer is not charged for nothing.
     try {
-      const sessionToken = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+      const sessionToken = randomBytes(24).toString('hex');
       const session = await sessionService.createSession(user.id, voucher.planId!, sessionToken, {
         organizationId: orgId
       });
@@ -514,7 +515,7 @@ router.post('/payment/mpesa/callback', async (req: Request, res: Response) => {
 
 // Helper function
 function generateSessionToken(): string {
-  return Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+  return randomBytes(24).toString('hex');
 }
 
 export default router;

@@ -119,10 +119,7 @@ export const formatPaymentStatus = (status: string): { text: string; className: 
   }
 }
 
-// Generate random session token
-export const generateSessionToken = (): string => {
-  return Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15)
-}
+// session tokens are generated securely on the server, never in the browser
 
 // Validate Kenyan phone number
 export const isValidKenyanPhone = (phone: string): boolean => {

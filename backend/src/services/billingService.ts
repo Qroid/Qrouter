@@ -159,7 +159,7 @@ export class BillingService {
     return prisma.subscription.update({
       where: { id: subscriptionId },
       data: {
-        status: immediate ? 'CANCELLED' : 'ACTIVE',
+        status: immediate ? 'CANCELLED' : subscription.status,
         cancelledAt: new Date()
       }
     });
@@ -306,7 +306,9 @@ export class BillingService {
     const due = await prisma.subscription.findMany({
       where: {
         status: { in: ['ACTIVE', 'TRIAL', 'PAST_DUE'] },
-        currentPeriodEnd: { lte: new Date() }
+        currentPeriodEnd: { lte: new Date() },
+        cancelledAt: null,
+        plan: { isRecurring: true }
       },
       include: { plan: true, organization: true }
     });

@@ -24,6 +24,12 @@ import nasService from './services/nas';
 
 dotenv.config();
 
+// Serialize Prisma BigInt fields safely. Without this, JSON.stringify throws
+// "Do not know how to serialize a BigInt" and routes returning BigInt columns 500.
+(BigInt.prototype as unknown as { toJSON(this: bigint): string }).toJSON = function (this: bigint): string {
+  return this.toString();
+};
+
 const app = express();
 const PORT = process.env.PORT || 5000;
 

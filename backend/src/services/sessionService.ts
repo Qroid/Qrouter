@@ -39,7 +39,20 @@ export class SessionService {
           organizationId
         },
         include: {
-          user: true,
+          // never return secrets (e.g. password) when creating a session
+          user: {
+            select: {
+              id: true,
+              organizationId: true,
+              username: true,
+              email: true,
+              phone: true,
+              firstName: true,
+              lastName: true,
+              role: true,
+              isActive: true
+            }
+          },
           plan: true
         }
       });
@@ -104,7 +117,20 @@ export class SessionService {
           ...(organizationId ? { organizationId } : {})
         },
         include: {
-          user: true,
+          // never return secrets (e.g. password) on a session lookup
+          user: {
+            select: {
+              id: true,
+              organizationId: true,
+              username: true,
+              email: true,
+              phone: true,
+              firstName: true,
+              lastName: true,
+              role: true,
+              isActive: true
+            }
+          },
           plan: true
         }
       });

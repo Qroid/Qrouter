@@ -1,6 +1,6 @@
 import express, { Response } from 'express';
-import { PrismaClient } from '@prisma/client';
-import { authenticateToken, requireRole, AuthRequest, scopeToOrganization } from '../middleware/auth';
+import { Prisma, PrismaClient } from '@prisma/client';
+import { authenticateToken, requireRole, AuthRequest } from '../middleware/auth';
 import { body, validationResult } from 'express-validator';
 import sessionService from '../services/sessionService';
 import nasService from '../services/nas';
@@ -87,7 +87,20 @@ router.get('/users', async (req: AuthRequest, res: Response) => {
         skip,
         take: Number(limit),
         orderBy: { createdAt: 'desc' },
-        include: {
+        // never return secrets (e.g. password) in admin user lists
+        select: {
+          id: true,
+          organizationId: true,
+          username: true,
+          email: true,
+          phone: true,
+          firstName: true,
+          lastName: true,
+          role: true,
+          isActive: true,
+          lastLoginAt: true,
+          createdAt: true,
+          updatedAt: true,
           sessions: {
             where: { status: 'ACTIVE', organizationId: orgId },
             take: 1
@@ -209,7 +222,19 @@ router.put('/plans/:id', [
   try {
     const orgId = req.organizationId!;
     const { id } = req.params;
-    const updates = req.body;
+    // Whitelist updatable fields. Never accept organizationId/id or arbitrary keys (no mass assignment).
+    const b: Record<string, unknown> = req.body ?? {};
+    const updates: Prisma.PlanUpdateInput = {};
+    if (b.name !== undefined) updates.name = String(b.name);
+    if (b.price !== undefined) updates.price = Number(b.price);
+    if (b.duration !== undefined) updates.duration = Number(b.duration);
+    if (b.description !== undefined) updates.description = b.description === null ? null : String(b.description);
+    if (b.dataLimit !== undefined) updates.dataLimit = String(b.dataLimit);
+    if (b.speedLimit !== undefined) updates.speedLimit = String(b.speedLimit);
+    if (b.isRecurring !== undefined) updates.isRecurring = b.isRecurring === true || b.isRecurring === 'true';
+    if (b.isActive !== undefined) updates.isActive = b.isActive === true || b.isActive === 'true';
+    if (b.setupFee !== undefined) updates.setupFee = Number(b.setupFee);
+    if (b.taxIncluded !== undefined) updates.taxIncluded = b.taxIncluded === true || b.taxIncluded === 'true';
 
     // Verify plan belongs to organization
     const existing = await prisma.plan.findFirst({

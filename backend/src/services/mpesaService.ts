@@ -1,5 +1,7 @@
 import axios from 'axios';
+import { randomBytes } from 'crypto';
 import { PrismaClient } from '@prisma/client';
+import sessionService from './sessionService';
 
 const prisma = new PrismaClient();
 
@@ -174,61 +176,69 @@ class MpesaService {
 
   async handleCallback(callbackData: any): Promise<void> {
     try {
-      const { Body } = callbackData;
-      const { stkCallback } = Body;
-      const { CheckoutRequestID, ResultCode, ResultDesc } = stkCallback;
+      const stkCallback = callbackData?.Body?.stkCallback;
+      if (!stkCallback || typeof stkCallback.CheckoutRequestID !== 'string') {
+        console.error('Malformed M-Pesa callback: missing CheckoutRequestID');
+        return;
+      }
+      const { CheckoutRequestID, ResultCode } = stkCallback;
 
-      let mpesaReceiptNumber = null;
-      let amount = null;
-      let phone = null;
-
-      if (ResultCode === 0 && stkCallback.CallbackMetadata) {
-        const metadata = stkCallback.CallbackMetadata.Item;
-        
-        for (const item of metadata) {
-          if (item.Name === 'MpesaReceiptNumber') {
-            mpesaReceiptNumber = item.Value;
-          } else if (item.Name === 'Amount') {
-            amount = item.Value;
-          } else if (item.Name === 'PhoneNumber') {
-            phone = item.Value;
-          }
+      // Extract metadata (not blindly trusted; see security notes below).
+      let mpesaReceiptNumber: string | null = null;
+      let amount: number | null = null;
+      if (ResultCode === 0 && Array.isArray(stkCallback.CallbackMetadata?.Item)) {
+        for (const item of stkCallback.CallbackMetadata.Item) {
+          if (item?.Name === 'MpesaReceiptNumber') mpesaReceiptNumber = item.Value ?? null;
+          else if (item?.Name === 'Amount') amount = item.Value != null ? Number(item.Value) : null;
         }
       }
 
-      // Update payment status in database
-      await prisma.payment.update({
+      const payment = await prisma.payment.findUnique({
         where: { checkoutRequestId: CheckoutRequestID },
-        data: {
-          status: ResultCode === 0 ? 'COMPLETED' : 'FAILED',
-          mpesaReceiptNumber: mpesaReceiptNumber
-        }
+        include: { plan: true }
+      });
+      if (!payment) {
+        console.error(`M-Pesa callback for unknown checkoutRequestId: ${CheckoutRequestID}`);
+        return;
+      }
+
+      // Replay / already-processed: don't re-set status or create a duplicate session.
+      if (payment.status === 'COMPLETED') return;
+
+      if (ResultCode !== 0) {
+        await prisma.payment.updateMany({
+          where: { checkoutRequestId: CheckoutRequestID, status: 'PENDING' },
+          data: { status: 'FAILED' }
+        });
+        return;
+      }
+
+      // Reported amount should match what we asked to charge. NOTE: callback is unauthenticated;
+      // a forged callback can still send a matching amount. Re-verify with Safaricom
+      // querySTKPushStatus (or callback auth) in production. See hardening backlog.
+      const amountOk = amount != null && Number.isFinite(amount) && Math.abs(amount - payment.amount) < 0.01;
+
+      // Atomic claim: only one callback transitions PENDING -> COMPLETED/FAILED.
+      const claimed = await prisma.payment.updateMany({
+        where: { checkoutRequestId: CheckoutRequestID, status: 'PENDING' },
+        data: { status: amountOk ? 'COMPLETED' : 'FAILED', mpesaReceiptNumber }
       });
 
-      // If payment successful, create session
-      if (ResultCode === 0) {
-        const payment = await prisma.payment.findUnique({
-          where: { checkoutRequestId: CheckoutRequestID },
-          include: { user: true, plan: true }
+      if (!amountOk) {
+        console.error(`M-Pesa amount mismatch for ${CheckoutRequestID}: got ${amount}, expected ${payment.amount}`);
+        return;
+      }
+      // Only proceed if we won the race, paid, and have a plan. No duplicate session.
+      if (claimed.count !== 1 || !payment.planId || !payment.plan) return;
+
+      try {
+        const sessionToken = this.generateSessionToken();
+        // provision access via sessionService (NAS); note grantAccess failure handling is a known gap
+        await sessionService.createSession(payment.userId, payment.planId, sessionToken, {
+          organizationId: payment.organizationId
         });
-
-        if (payment && payment.planId && payment.plan) {
-          // Create session for the user
-          const sessionToken = this.generateSessionToken();
-          const endTime = new Date();
-          endTime.setHours(endTime.getHours() + payment.plan.duration);
-
-          await prisma.session.create({
-            data: {
-              userId: payment.userId,
-              planId: payment.planId,
-              sessionToken,
-              endTime,
-              status: 'ACTIVE',
-              organizationId: payment.organizationId
-            }
-          });
-        }
+      } catch (error) {
+        console.error('Session creation after M-Pesa payment failed:', error);
       }
     } catch (error) {
       console.error('Callback handling error:', error);
@@ -236,7 +246,7 @@ class MpesaService {
   }
 
   private generateSessionToken(): string {
-    return Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+    return randomBytes(24).toString('hex');
   }
   
   // Mock payment callback simulation for development
