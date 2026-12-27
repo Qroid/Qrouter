@@ -162,6 +162,19 @@ export interface WalletResponse {
   transactions: WalletTransaction[]
 }
 
+export interface RevenueTrendPoint {
+  date: string
+  collected: number
+  attempted: number
+}
+
+export interface PlanDistributionEntry {
+  planId: string
+  name: string
+  count: number
+  percent: number
+}
+
 export interface DashboardStats {
   totalUsers: number
   activeUsers: number
@@ -169,6 +182,8 @@ export interface DashboardStats {
   todayRevenue: number
   activeSessions: number
   totalSessions: number
+  revenueTrend: RevenueTrendPoint[]
+  planDistribution: PlanDistributionEntry[]
 }
 
 export type NasType = 'MIKROTIK' | 'UBIQUITI' | 'CISCO' | 'RADIUS' | 'OTHER'

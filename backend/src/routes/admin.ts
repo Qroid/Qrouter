@@ -18,13 +18,20 @@ router.get('/dashboard', async (req: AuthRequest, res: Response) => {
   try {
     const orgId = req.organizationId!;
 
+    const thirtyDaysAgo = new Date();
+    thirtyDaysAgo.setHours(0, 0, 0, 0);
+    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 29);
+
     const [
       totalUsers,
       activeUsers,
       totalRevenue,
       todayRevenue,
       activeSessions,
-      totalSessions
+      totalSessions,
+      payments30d,
+      sessionsByPlan,
+      plans
     ] = await Promise.all([
       prisma.user.count({ where: { organizationId: orgId, role: 'CUSTOMER' } }),
       prisma.user.count({ where: { organizationId: orgId, role: 'CUSTOMER', isActive: true } }),
@@ -43,8 +50,56 @@ router.get('/dashboard', async (req: AuthRequest, res: Response) => {
         _sum: { amount: true }
       }),
       prisma.session.count({ where: { organizationId: orgId, status: 'ACTIVE' } }),
-      prisma.session.count({ where: { organizationId: orgId } })
+      prisma.session.count({ where: { organizationId: orgId } }),
+      prisma.payment.findMany({
+        where: { organizationId: orgId, createdAt: { gte: thirtyDaysAgo } },
+        select: { createdAt: true, amount: true, status: true }
+      }),
+      prisma.session.groupBy({
+        by: ['planId'],
+        where: { organizationId: orgId },
+        _count: { _all: true }
+      }),
+      prisma.plan.findMany({
+        where: { organizationId: orgId },
+        select: { id: true, name: true },
+        orderBy: { createdAt: 'asc' }
+      })
     ]);
+
+    // 30-day revenue trend: local calendar days, zero-filled so the chart
+    // axis is complete. attempted = every payment, collected = COMPLETED only.
+    const dayKey = (d: Date) =>
+      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+    const buckets = new Map<string, { collected: number; attempted: number }>();
+    for (let i = 0; i < 30; i++) {
+      const d = new Date(thirtyDaysAgo);
+      d.setDate(thirtyDaysAgo.getDate() + i);
+      buckets.set(dayKey(d), { collected: 0, attempted: 0 });
+    }
+    for (const p of payments30d) {
+      const bucket = buckets.get(dayKey(p.createdAt));
+      if (!bucket) continue;
+      bucket.attempted += p.amount;
+      if (p.status === 'COMPLETED') bucket.collected += p.amount;
+    }
+    const revenueTrend = Array.from(buckets, ([date, v]) => ({ date, ...v }));
+
+    // Sessions by plan: distribution across plans that exist today.
+    const countByPlan = new Map(sessionsByPlan.map(r => [r.planId, r._count._all]));
+    const matchedTotal = plans.reduce((sum, p) => sum + (countByPlan.get(p.id) || 0), 0);
+    const planDistribution = plans
+      .map(p => {
+        const count = countByPlan.get(p.id) || 0;
+        return {
+          planId: p.id,
+          name: p.name,
+          count,
+          percent: matchedTotal > 0 ? Math.round((count / matchedTotal) * 100) : 0
+        };
+      })
+      .sort((a, b) => b.count - a.count);
 
     res.json({
       success: true,
@@ -54,7 +109,9 @@ router.get('/dashboard', async (req: AuthRequest, res: Response) => {
         totalRevenue: totalRevenue._sum.amount || 0,
         todayRevenue: todayRevenue._sum.amount || 0,
         activeSessions,
-        totalSessions
+        totalSessions,
+        revenueTrend,
+        planDistribution
       }
     });
   } catch (error) {
